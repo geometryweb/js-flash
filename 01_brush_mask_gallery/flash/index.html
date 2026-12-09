@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brush Mask Gallery (Flash)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+      overflow: hidden;
+    }
+    #ruffle-container {
+      width: 640px;
+      height: 560px;
+    }
+    #ruffle-container ruffle-player {
+      width: 640px !important;
+      height: 560px !important;
+      display: block;
+    }
+  </style>
+  <script>
+    window.__ruffleAudioContexts = [];
+    (function () {
+      const OrigAC = window.AudioContext || window.webkitAudioContext;
+      if (OrigAC) {
+        const WrappedAC = function () {
+          const ctx = new OrigAC(...arguments);
+          window.__ruffleAudioContexts.push(ctx);
+          return ctx;
+        };
+        WrappedAC.prototype = OrigAC.prototype;
+        if (window.AudioContext) window.AudioContext = WrappedAC;
+        if (window.webkitAudioContext) window.webkitAudioContext = WrappedAC;
+      }
+    })();
+  </script>
+  <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+</head>
+<body>
+  <div id="ruffle-container"></div>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      const ruffle = window.RufflePlayer.newest();
+      const player = ruffle.createPlayer();
+      const container = document.getElementById("ruffle-container");
+      container.appendChild(player);
+      player.load({
+        url: "brush_mask_gallery_2026_12_09.swf",
+        autoplay: "on",
+        unmuteOverlay: "hidden",
+        splashScreen: false,
+        backgroundColor: "#ffffff"
+      });
+    });
+  </script>
+</body>
+</html>

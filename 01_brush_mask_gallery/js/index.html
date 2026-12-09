@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagonal Brush Mask Gallery</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 20px 0;
+      background: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      color: #1e293b;
+    }
+    .gallery-board-wrap {
+      width: 100%;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .gallery-wrapper {
+      width: 680px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-sizing: border-box;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .viewport {
+      width: 640px;
+      height: 480px;
+      position: relative;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid #e2e8f0;
+      box-sizing: border-box;
+    }
+    #galleryCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .info-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin-top: 10px;
+      height: 24px;
+    }
+    .counter-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 12px;
+      height: 24px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      letter-spacing: 0.5px;
+    }
+    .credit-box {
+      justify-self: end;
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .credit-link,
+    .credit-link:visited,
+    .credit-link:hover,
+    .credit-link:active {
+      text-decoration: none !important;
+      color: #64748b !important;
+      font-weight: 600;
+    }
+    .credit-link:hover {
+      color: #0ea5e9 !important;
+    }
+    .control-bar {
+      margin-top: 10px;
+      height: 46px;
+      padding: 0 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+    .ctrl-left {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+    }
+    .ctrl-center {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .ctrl-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+    }
+    .toggle-btn {
+      position: relative;
+      width: 88px;
+      height: 28px;
+      padding: 0;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .toggle-btn .knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .toggle-btn .lbl {
+      width: 100%;
+      text-align: right;
+      padding-right: 10px;
+      letter-spacing: 0.2px;
+      transition: text-align 0.2s;
+    }
+    .toggle-btn.active {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+    .toggle-btn.active .knob {
+      transform: translateX(60px);
+      background: #0ea5e9;
+    }
+    .toggle-btn.active .lbl {
+      text-align: left;
+      padding-left: 10px;
+      padding-right: 0;
+    }
+    .nav-btn {
+      width: 86px;
+      height: 32px;
+      padding: 0 4px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      box-shadow: 0 2px 6px rgba(14, 165, 233, 0.28);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      transform: scale(1.04);
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .nav-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-circle svg {
+      width: 12px;
+      height: 12px;
+      stroke: #0ea5e9;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+    }
+    .nav-text {
+      flex: 1;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-board-wrap">
+    <div class="gallery-wrapper">
+      <div class="viewport">
+        <canvas id="galleryCanvas" width="640" height="480"></canvas>
+      </div>
+      <div class="info-row">
+        <div class="info-spacer"></div>
+        <div class="counter-box" id="counterBox">01 / 10</div>
+        <div class="credit-box">
+          BGM Seven Thirty Arrival | <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">BY Kim Jeongman</a>
+        </div>
+      </div>
+      <div class="control-bar">
+        <div class="ctrl-left">
+          <button type="button" class="toggle-btn active" id="autoBtn">
+            <span class="knob"></span>
+            <span class="lbl">AUTO ON</span>
+          </button>
+        </div>
+        <div class="ctrl-center">
+          <button type="button" class="nav-btn" id="prevBtn" aria-label="이전 이미지">
+            <span class="nav-circle">
+              <svg viewBox="0 0 14 14"><line x1="11" y1="7" x2="3" y2="7" /><polyline points="7,3 3,7 7,11" /></svg>
+            </span>
+            <span class="nav-text">PREV</span>
+          </button>
+          <button type="button" class="nav-btn" id="nextBtn" aria-label="다음 이미지">
+            <span class="nav-text">NEXT</span>
+            <span class="nav-circle">
+              <svg viewBox="0 0 14 14"><line x1="3" y1="7" x2="11" y2="7" /><polyline points="7,3 11,7 7,11" /></svg>
+            </span>
+          </button>
+        </div>
+        <div class="ctrl-right">
+          <button type="button" class="toggle-btn active" id="bgmBtn">
+            <span class="knob"></span>
+            <span class="lbl">BGM ON</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const IMAGE_PATHS = [
+        "resources/images/ayeong_standing_41_640x480.jpg",
+        "resources/images/ayeong_standing_42_640x480.jpg",
+        "resources/images/ayeong_standing_43_640x480.jpg",
+        "resources/images/ayeong_standing_44_640x480.jpg",
+        "resources/images/ayeong_standing_45_640x480.jpg",
+        "resources/images/ayeong_standing_46_640x480.jpg",
+        "resources/images/ayeong_standing_47_640x480.jpg",
+        "resources/images/ayeong_standing_48_640x480.jpg",
+        "resources/images/ayeong_standing_49_640x480.jpg",
+        "resources/images/ayeong_standing_50_640x480.jpg"
+      ];
+      const BGM_SRC = "resources/sound/Seven_Thirty_Arrival.mp3";
+      const EFFECT_SRC = "resources/sound/effect_spring.wav";
+      const EFFECT_TADA_SRC = "resources/sound/effect_tada.wav";
+
+      const W = 640;
+      const H = 480;
+      const TRANSITION_MS = 4800;
+      const AUTO_INTERVAL_MS = 3000;
+
+      const canvas = document.getElementById("galleryCanvas");
+      const ctx = canvas.getContext("2d");
+      const counterBox = document.getElementById("counterBox");
+      const autoBtn = document.getElementById("autoBtn");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const bgmBtn = document.getElementById("bgmBtn");
+
+      const BgmSound = new Audio(BGM_SRC);
+      BgmSound.loop = true;
+      BgmSound.volume = 0.7;
+
+      const EffectSound = new Audio(EFFECT_SRC);
+      EffectSound.loop = false;
+      EffectSound.volume = 0.75;
+
+      const EffectTadaSound = new Audio(EFFECT_TADA_SRC);
+      EffectTadaSound.loop = false;
+      EffectTadaSound.volume = 0.75;
+
+      let images = [];
+      let loadedCount = 0;
+      let currentIdx = 0;
+      let prevIdx = 0;
+      let isTransitioning = false;
+      let transitionStart = 0;
+      let effectStage = 0;
+      let isAuto = true;
+      let isBgmOn = true;
+      let bgmStarted = false;
+      let bgmVolume = 0.7;
+      let autoTimer = null;
+      let rafId = null;
+      let isJsActive = true;
+      let isPageExited = false;
+
+      // 왼쪽 상단 끝(0,0) -> 오른쪽 하단 끝(640,480)까지 20개 지그재그 브러시
+      // 이후 20개 브러시의 끝과 두께를 늘려 나머지 빈틈을 채움
+      const STROKES = [];
+      const ZIGZAG_COUNT = 20;
+      for (let i = 0; i < ZIGZAG_COUNT; i++) {
+        const t = i / (ZIGZAG_COUNT - 1);
+        const cx = 10 + t * 620;
+        const cy = (i % 2 === 0) ? (30 + t * 320) : (130 + t * 320);
+        const dir = (i % 2 === 0) ? 1 : -1;
+        const delay = (i < 10)
+          ? (i / 9) * 0.18
+          : 0.38 + ((19 - i) / 9) * 0.18;
+        const sideT = (i < 10) ? (i / 8) : ((19 - i) / 8);
+        STROKES.push({
+          cx: cx,
+          cy: cy,
+          len: 30 + sideT * 270,
+          thick: 52,
+          angle: -0.7854, // -45도 사선
+          delay: delay,
+          dir: dir,
+          isLinear: (i >= 10)
+        });
+      }
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : "" + n;
+      }
+
+      function updateCounter() {
+        counterBox.textContent = pad2(currentIdx + 1) + " / " + pad2(IMAGE_PATHS.length);
+      }
+
+      function ensureBgmPlaying() {
+        if (isPageExited || document.hidden || !isJsActive) return;
+        if (!isBgmOn) return;
+        BgmSound.volume = bgmVolume;
+        if (BgmSound.paused) {
+          BgmSound.play().then(function () {
+            bgmStarted = true;
+          }).catch(function () {
+            bgmStarted = false;
+          });
+        }
+      }
+
+      function playEffectSound() {
+        if (isPageExited || document.hidden || !isJsActive) return;
+        EffectSound.volume = 0.75;
+        EffectSound.pause();
+        EffectSound.currentTime = 0;
+        EffectSound.play().catch(function () {});
+      }
+
+      function playTadaSound() {
+        if (isPageExited || document.hidden || !isJsActive) return;
+        EffectTadaSound.volume = 0.75;
+        EffectTadaSound.pause();
+        EffectTadaSound.currentTime = 0;
+        EffectTadaSound.play().catch(function () {});
+      }
+
+      function setSound(on) {
+        isBgmOn = on;
+        bgmBtn.querySelector(".lbl").textContent = isBgmOn ? "BGM ON" : "BGM OFF";
+        bgmBtn.classList.toggle("active", isBgmOn);
+        if (isBgmOn) {
+          BgmSound.volume = bgmVolume;
+          ensureBgmPlaying();
+        } else {
+          BgmSound.pause();
+        }
+      }
+
+      function setAuto(on) {
+        isAuto = on;
+        autoBtn.querySelector(".lbl").textContent = isAuto ? "AUTO ON" : "AUTO OFF";
+        autoBtn.classList.toggle("active", isAuto);
+        resetAutoTimer();
+      }
+
+      function setNavDisabled(disabled) {
+        prevBtn.disabled = disabled;
+        nextBtn.disabled = disabled;
+      }
+
+      function resetAutoTimer() {
+        if (autoTimer) {
+          clearTimeout(autoTimer);
+          autoTimer = null;
+        }
+        if (isPageExited || document.hidden || !isJsActive) return;
+        if (isAuto && !isTransitioning) {
+          autoTimer = setTimeout(function () {
+            if (!isTransitioning && isJsActive && !isPageExited && !document.hidden) {
+              goToSlide((currentIdx + 1) % IMAGE_PATHS.length);
+            }
+          }, AUTO_INTERVAL_MS);
+        }
+      }
+
+      function stopAllForExit() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (autoTimer) {
+          clearTimeout(autoTimer);
+          autoTimer = null;
+        }
+        BgmSound.pause();
+        BgmSound.volume = 0;
+        EffectSound.pause();
+        EffectSound.currentTime = 0;
+        EffectSound.volume = 0;
+        EffectTadaSound.pause();
+        EffectTadaSound.currentTime = 0;
+        EffectTadaSound.volume = 0;
+      }
+
+      function easeOutQuad(x) {
+        return 1 - (1 - x) * (1 - x);
+      }
+
+      function easeOutExpo(x) {
+        return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+      }
+
+      function easeOutSpring(x) {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        return 1 - Math.exp(-4.5 * x) * Math.cos(6 * Math.PI * x);
+      }
+
+      function drawBrushStroke(c, s, progress, extP) {
+        if (progress <= 0) return;
+        const p = easeOutExpo(Math.min(1, progress));
+        const baseLen = s.len * p;
+        const len = baseLen + extP * 520;
+        const halfThick = s.thick * Math.min(1, p * 1.35) + extP * 140;
+
+        c.save();
+        c.translate(s.cx, s.cy);
+        c.rotate(s.angle);
+
+        const startX = (s.dir > 0 ? -s.len * 0.5 : s.len * 0.5 - baseLen) - extP * 260;
+        const endX = startX + len;
+        const tipDir = s.dir > 0 ? 1 : -1;
+        const teeth = [
+          0, 48, 4, 62, 10, 54, 2, 70, 14, 44, 6, 66, 12, 50, 0, 74,
+          16, 46, 4, 60, 8, 68, 12, 42, 2, 58, 10, 64, 6, 52, 14, 72,
+          4, 46, 10, 60, 2, 50, 8, 62, 4, 40, 0
+        ];
+        const n = teeth.length - 1;
+
+        c.moveTo(startX, -halfThick * 0.92);
+        c.lineTo((startX + endX) * 0.5, -halfThick * 1.05);
+        for (let i = 0; i <= n; i++) {
+          const y = -halfThick * 0.92 + (halfThick * 1.84 * i) / n;
+          const x = endX + tipDir * teeth[i] * p;
+          c.lineTo(x, y);
+        }
+        c.lineTo((startX + endX) * 0.5, halfThick * 1.05);
+        for (let i = n; i >= 0; i--) {
+          const y = -halfThick * 0.92 + (halfThick * 1.84 * i) / n;
+          const x = startX - tipDir * teeth[n - i] * p;
+          c.lineTo(x, y);
+        }
+        c.closePath();
+        c.restore();
+      }
+
+      function getPausedProgress(rawP) {
+        if (rawP < 0.28) {
+          return easeOutQuad(rawP / 0.28) * 0.30;
+        } else if (rawP < 0.38) {
+          return 0.30; // 0.5초 멈춤
+        } else if (rawP < 0.66) {
+          return 0.30 + easeOutQuad((rawP - 0.38) / 0.28) * 0.30;
+        } else if (rawP < 0.76) {
+          return 0.60; // 0.5초 멈춤
+        } else {
+          return 0.60 + easeOutQuad((rawP - 0.76) / 0.24) * 0.40;
+        }
+      }
+
+      function renderFrame(now) {
+        if (isPageExited || document.hidden || !isJsActive) {
+          rafId = null;
+          return;
+        }
+
+        const bgImg = images[prevIdx];
+        const fgImg = images[currentIdx];
+
+        if (!isTransitioning) {
+          if (fgImg && fgImg.complete) {
+            ctx.drawImage(fgImg, 0, 0, W, H);
+          }
+          rafId = null;
+          return;
+        }
+
+        const elapsed = now - transitionStart;
+        const rawP = Math.min(1, elapsed / TRANSITION_MS);
+        if (effectStage === 1 && rawP >= 0.38) {
+          effectStage = 2;
+          playEffectSound();
+        } else if (effectStage === 2 && rawP >= 0.76) {
+          effectStage = 3;
+          playTadaSound();
+        }
+        const totalP = getPausedProgress(rawP);
+
+        if (bgImg && bgImg.complete) {
+          ctx.drawImage(bgImg, 0, 0, W, H);
+        } else {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (fgImg && fgImg.complete) {
+          ctx.save();
+          ctx.beginPath();
+          const extP = totalP > 0.70 ? easeOutExpo(Math.min(1, (totalP - 0.70) / 0.30)) : 0;
+          for (let i = 0; i < STROKES.length; i++) {
+            if (i === 9 || i === 10) continue;
+            const s = STROKES[i];
+            const localP = (totalP - s.delay) / 0.14;
+            if (localP > 0) {
+              drawBrushStroke(ctx, s, Math.min(1, localP), extP);
+            }
+          }
+          ctx.clip();
+          ctx.drawImage(fgImg, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        if (rawP >= 1) {
+          isTransitioning = false;
+          setNavDisabled(false);
+          if (fgImg && fgImg.complete) {
+            ctx.drawImage(fgImg, 0, 0, W, H);
+          }
+          rafId = null;
+          resetAutoTimer();
+        } else {
+          rafId = requestAnimationFrame(renderFrame);
+        }
+      }
+
+      function goToSlide(nextIdx) {
+        if (isPageExited || document.hidden || !isJsActive) return;
+        if (isTransitioning) return;
+        prevIdx = currentIdx;
+        currentIdx = (nextIdx + IMAGE_PATHS.length) % IMAGE_PATHS.length;
+        updateCounter();
+        playEffectSound();
+
+        isTransitioning = true;
+        effectStage = 1;
+        setNavDisabled(true);
+        transitionStart = performance.now();
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+        }
+        rafId = requestAnimationFrame(renderFrame);
+        resetAutoTimer();
+      }
+
+      // 이벤트 바인딩
+      autoBtn.addEventListener("click", function () {
+        setAuto(!isAuto);
+      });
+
+      prevBtn.addEventListener("click", function () {
+        goToSlide(currentIdx - 1);
+      });
+
+      nextBtn.addEventListener("click", function () {
+        goToSlide(currentIdx + 1);
+      });
+
+      bgmBtn.addEventListener("click", function () {
+        setSound(!isBgmOn);
+      });
+
+      document.addEventListener("click", function () {
+        if (isBgmOn && !bgmStarted && isJsActive && !isPageExited && !document.hidden) {
+          ensureBgmPlaying();
+        }
+      });
+
+      window.addEventListener("dual-tab-change", function (e) {
+        const tab = e.detail && e.detail.tab;
+        if (tab === "flash") {
+          isJsActive = false;
+          stopAllForExit();
+        } else if (tab === "js") {
+          isJsActive = true;
+          if (!isPageExited && !document.hidden) {
+            if (isBgmOn) ensureBgmPlaying();
+            resetAutoTimer();
+            if (isTransitioning && rafId === null) {
+              rafId = requestAnimationFrame(renderFrame);
+            }
+          }
+        }
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          stopAllForExit();
+        } else if (!isPageExited && isJsActive) {
+          if (isBgmOn) ensureBgmPlaying();
+          resetAutoTimer();
+        }
+      });
+
+      window.addEventListener("pagehide", function () {
+        isPageExited = true;
+        stopAllForExit();
+      });
+
+      window.addEventListener("beforeunload", function () {
+        isPageExited = true;
+        stopAllForExit();
+      });
+
+      // 이미지 프리로드 및 초기 실행
+      IMAGE_PATHS.forEach(function (src, idx) {
+        const img = new Image();
+        img.onload = function () {
+          loadedCount++;
+          if (idx === 0 && !isTransitioning) {
+            ctx.drawImage(img, 0, 0, W, H);
+          }
+        };
+        img.src = src;
+        images.push(img);
+      });
+
+      updateCounter();
+      setAuto(true);
+      setSound(true);
+    })();
+  </script>
+</body>
+</html>
