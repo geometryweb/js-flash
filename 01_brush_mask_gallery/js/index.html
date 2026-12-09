@@ -450,8 +450,8 @@
         if (progress <= 0) return;
         const p = easeOutExpo(Math.min(1, progress));
         const baseLen = s.len * p;
-        const len = baseLen + extP * 520;
-        const halfThick = s.thick * Math.min(1, p * 1.35) + extP * 140;
+        const len = baseLen;
+        const halfThick = s.thick * Math.min(1, p * 1.35) + extP * 320;
 
         c.save();
         c.translate(s.cx, s.cy);
