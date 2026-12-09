@@ -538,7 +538,7 @@
           ctx.beginPath();
           const extP = totalP > 0.70 ? easeOutExpo(Math.min(1, (totalP - 0.70) / 0.30)) : 0;
           for (let i = 0; i < STROKES.length; i++) {
-            if (i === 9 || i === 10) continue;
+            if (i >= 9 && i <= 12) continue;
             const s = STROKES[i];
             const localP = (totalP - s.delay) / 0.14;
             if (localP > 0) {
