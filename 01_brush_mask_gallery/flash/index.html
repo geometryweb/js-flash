@@ -80,20 +80,7 @@
         unmuteOverlay: "hidden",
         splashScreen: false,
         backgroundColor: "#ffffff"
-        document.addEventListener("visibilitychange", function () {
-        const list = window.__ruffleAudioContexts || [];
-        if (document.hidden) {
-          list.forEach(function (ctx) { if (ctx && ctx.state === "running") ctx.suspend(); });
-        } else {
-          list.forEach(function (ctx) { if (ctx && ctx.state === "suspended") ctx.resume(); });
-        }
       });
-      window.addEventListener("pagehide", function () {
-        const list = window.__ruffleAudioContexts || [];
-        list.forEach(function (ctx) { if (ctx && ctx.state === "running") ctx.suspend(); });
-        try { player.volume = 0; player.remove(); } catch (e) {}
-      });
-    });
       document.addEventListener("visibilitychange", function () {
         const list = window.__ruffleAudioContexts || [];
         if (document.hidden) {
