@@ -1,0 +1,104 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brush Mask Gallery (Flash)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    }
+    .flash-card {
+      width: 680px;
+      padding: 20px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-sizing: border-box;
+    }
+    #ruffle-container {
+      width: 640px;
+      height: 560px;
+    }
+    #ruffle-container ruffle-player {
+      width: 640px !important;
+      height: 560px !important;
+      display: block;
+    }
+    .dual-desc-panel {
+      width: 100%;
+      max-width: 680px;
+      margin: 18px auto 0;
+      padding: 18px 20px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-sizing: border-box;
+    }
+    .dual-desc-panel h4 { margin: 0 0 10px; font-size: 20px; font-weight: 700; color: #0f172a; }
+    .dual-desc-panel p { margin: 0 0 8px; font-size: 18px; line-height: 1.7; color: #334155; }
+    .dual-desc-panel p:last-child { margin-bottom: 0; }
+  </style>
+  <script>
+    window.__ruffleAudioContexts = [];
+    (function () {
+      const OrigAC = window.AudioContext || window.webkitAudioContext;
+      if (OrigAC) {
+        const WrappedAC = function () {
+          const ctx = new OrigAC(...arguments);
+          window.__ruffleAudioContexts.push(ctx);
+          return ctx;
+        };
+        WrappedAC.prototype = OrigAC.prototype;
+        if (window.AudioContext) window.AudioContext = WrappedAC;
+        if (window.webkitAudioContext) window.webkitAudioContext = WrappedAC;
+      }
+    })();
+  </script>
+  <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+</head>
+<body>
+  <div class="flash-card">
+    <div id="ruffle-container"></div>
+  </div>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      const ruffle = window.RufflePlayer.newest();
+      const player = ruffle.createPlayer();
+      const container = document.getElementById("ruffle-container");
+      container.appendChild(player);
+      player.load({
+        url: "brush_mask_gallery_2026_12_13.swf",
+        autoplay: "on",
+        unmuteOverlay: "hidden",
+        splashScreen: false,
+        backgroundColor: "#ffffff"
+      });
+      document.addEventListener("visibilitychange", function () {
+        const list = window.__ruffleAudioContexts || [];
+        if (document.hidden) {
+          list.forEach(function (ctx) { if (ctx && ctx.state === "running") ctx.suspend(); });
+        } else {
+          list.forEach(function (ctx) { if (ctx && ctx.state === "suspended") ctx.resume(); });
+        }
+      });
+      window.addEventListener("pagehide", function () {
+        const list = window.__ruffleAudioContexts || [];
+        list.forEach(function (ctx) { if (ctx && ctx.state === "running") ctx.suspend(); });
+        try { player.volume = 0; player.remove(); } catch (e) {}
+      });
+    });
+  </script>
+</body>
+</html>
+
+
+
+
