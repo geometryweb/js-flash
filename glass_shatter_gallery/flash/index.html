@@ -271,6 +271,40 @@
         const loadingEl = document.getElementById("flash-loading");
         if (loadingEl) loadingEl.innerHTML = "<span>플래시를 불러오지 못했습니다.</span>";
       });
+
+      function pauseRuffle() {
+        if (window.__ruffleAudioContexts) {
+          window.__ruffleAudioContexts.forEach(ctx => {
+            try { if (ctx.state === "running") ctx.suspend(); } catch (e) {}
+          });
+        }
+        try { player.volume = 0; } catch (e) {}
+        if (typeof player.pause === "function") {
+          try { player.pause(); } catch (e) {}
+        }
+      }
+
+      function resumeRuffle() {
+        if (window.__ruffleAudioContexts) {
+          window.__ruffleAudioContexts.forEach(ctx => {
+            try { if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
+          });
+        }
+        try { player.volume = 1; } catch (e) {}
+        if (typeof player.play === "function") {
+          try { player.play(); } catch (e) {}
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pauseRuffle();
+        else resumeRuffle();
+      });
+      window.addEventListener("pagehide", pauseRuffle);
+      window.addEventListener("beforeunload", pauseRuffle);
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "pauseAudio") pauseRuffle();
+      });
     });
   </script>
 </body>
