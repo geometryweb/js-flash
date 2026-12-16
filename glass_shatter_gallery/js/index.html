@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glass Shatter Gallery - JS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+    }
+    .gallery-wrapper {
+      width: 680px;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-sizing: border-box;
+    }
+    .viewport {
+      position: relative;
+      width: 640px;
+      height: 480px;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      box-sizing: border-box;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .info-row {
+      margin-top: 10px;
+      height: 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+    .counter-box {
+      grid-column: 2;
+      padding: 2px 12px;
+      border-radius: 4px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .credit-box {
+      grid-column: 3;
+      text-align: right;
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .credit-link,
+    .credit-link:visited,
+    .credit-link:hover,
+    .credit-link:active {
+      text-decoration: none !important;
+      color: #64748b !important;
+      font-weight: 600;
+    }
+    .control-bar {
+      margin-top: 8px;
+      height: 46px;
+      padding: 0 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+    .ctrl-left {
+      grid-column: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .ctrl-center {
+      grid-column: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .ctrl-right {
+      grid-column: 3;
+    }
+    /* brush_mask_gallery AUTO ON/OFF 토글 버튼 */
+    .toggle-btn {
+      position: relative;
+      width: 88px;
+      height: 28px;
+      padding: 0;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .toggle-btn .knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .toggle-btn .lbl {
+      width: 100%;
+      text-align: right;
+      padding-right: 10px;
+      letter-spacing: 0.2px;
+      transition: text-align 0.2s;
+    }
+    .toggle-btn.active {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+    .toggle-btn.active .knob {
+      transform: translateX(60px);
+      background: #7c3aed;
+    }
+    .toggle-btn.active .lbl {
+      text-align: left;
+      padding-left: 10px;
+      padding-right: 0;
+    }
+    /* next_btn.avi 스타일 Prev / Next 버튼 */
+    .pill-nav-btn {
+      width: 96px;
+      height: 34px;
+      padding: 0 5px;
+      border-radius: 17px;
+      border: none;
+      background: linear-gradient(135deg, #a78bfa, #7c3aed);
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.28);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-nav-btn:hover {
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+    }
+    .pill-nav-btn:active {
+      transform: scale(0.97);
+    }
+    .pill-nav-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      pointer-events: none;
+      box-shadow: none;
+    }
+    .pill-icon-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+    .pill-nav-btn:hover .pill-icon-box {
+      transform: scale(1.08);
+    }
+    .pill-label {
+      flex: 1;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-wrapper">
+    <div class="viewport" id="gallery">
+      <canvas id="canvas" width="640" height="480"></canvas>
+    </div>
+
+    <div class="info-row">
+      <div class="counter-box" id="counter">01 / 10</div>
+      <div class="credit-box">
+        <a href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer" class="credit-link">BY Kim Jeongman</a>
+      </div>
+    </div>
+
+    <div class="control-bar">
+      <div class="ctrl-left">
+        <button type="button" class="toggle-btn active" id="btnAuto">
+          <span class="knob"></span>
+          <span class="lbl">AUTO ON</span>
+        </button>
+      </div>
+      <div class="ctrl-center">
+        <button type="button" class="pill-nav-btn" id="btnPrev" aria-label="이전">
+          <span class="pill-icon-box">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="11" y1="7" x2="3" y2="7" />
+              <polyline points="7,3 3,7 7,11" />
+            </svg>
+          </span>
+          <span class="pill-label">Prev</span>
+        </button>
+        <button type="button" class="pill-nav-btn" id="btnNext" aria-label="다음">
+          <span class="pill-label">Next</span>
+          <span class="pill-icon-box">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="7" x2="11" y2="7" />
+              <polyline points="7,3 11,7 7,11" />
+            </svg>
+          </span>
+        </button>
+      </div>
+      <div class="ctrl-right"></div>
+    </div>
+  </div>
+
+  <script>
+    const EFFECT_VOLUME = 0.7;
+    let isPageExited = false;
+    let isJsActive = true;
+    let rafId = null;
+
+    const EffectSound = new Audio("resources/sound/shutterSound.wav");
+    EffectSound.loop = false;
+    EffectSound.volume = EFFECT_VOLUME;
+
+    function playEffectSound() {
+      if (isPageExited || document.hidden || !isJsActive) return;
+      try {
+        EffectSound.currentTime = 0;
+        EffectSound.volume = EFFECT_VOLUME;
+        EffectSound.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function stopAllAudio() {
+      try {
+        EffectSound.pause();
+        EffectSound.currentTime = 0;
+        EffectSound.volume = 0;
+      } catch (e) {}
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    class GlassShatterGallery {
+      constructor(canvasId, imageUrls, counterId, targetFPS = 36) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext("2d", { alpha: false });
+        this.counterEl = document.getElementById(counterId);
+
+        this.width = this.canvas.width = 640;
+        this.height = this.canvas.height = 480;
+
+        this.targetFPS = targetFPS;
+        this.fpsInterval = 1000 / this.targetFPS;
+        this.lastFrameTime = 0;
+        this.timeScale = 60 / this.targetFPS;
+
+        this.bufferCanvas = document.createElement("canvas");
+        this.bufferCanvas.width = this.width;
+        this.bufferCanvas.height = this.height;
+        this.bufferCtx = this.bufferCanvas.getContext("2d");
+
+        this.imageUrls = imageUrls;
+        this.images = [];
+        this.currentIndex = 0;
+        this.nextIndex = 0;
+
+        this.isShattering = false;
+        this.shards = [];
+        this.crackFlash = 0;
+        this.autoPlay = false;
+        this.autoTimer = null;
+      }
+
+      async init() {
+        const promises = this.imageUrls.map(url => {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(url);
+            img.src = url;
+          });
+        });
+
+        try {
+          this.images = await Promise.all(promises);
+          this.drawImageCover(this.ctx, this.images[0]);
+          this.updateCounter();
+        } catch (err) {
+          this.ctx.fillStyle = "#ffffff";
+          this.ctx.fillRect(0, 0, this.width, this.height);
+          this.ctx.fillStyle = "#334155";
+          this.ctx.font = "14px sans-serif";
+          this.ctx.fillText(`이미지 로드 실패: ${err}`, 24, 40);
+        }
+      }
+
+      updateCounter() {
+        if (this.counterEl) {
+          const cur = String(this.currentIndex + 1).padStart(2, "0");
+          const tot = String(this.images.length).padStart(2, "0");
+          this.counterEl.textContent = `${cur} / ${tot}`;
+        }
+      }
+
+      drawImageCover(ctx, img) {
+        const scale = Math.max(this.width / img.width, this.height / img.height);
+        const x = (this.width / 2) - (img.width / 2) * scale;
+        const y = (this.height / 2) - (img.height / 2) * scale;
+        ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+      }
+
+      createShards(impactX, impactY) {
+        this.shards = [];
+        const cols = 15;
+        const rows = 10;
+        const cellW = this.width / cols;
+        const cellH = this.height / rows;
+
+        const pts = [];
+        for (let r = 0; r <= rows; r++) {
+          pts[r] = [];
+          for (let c = 0; c <= cols; c++) {
+            let x = c * cellW;
+            let y = r * cellH;
+            if (c > 0 && c < cols) x += (Math.random() - 0.5) * cellW * 1.15;
+            if (r > 0 && r < rows) y += (Math.random() - 0.5) * cellH * 1.15;
+            pts[r][c] = {
+              x: Math.max(0, Math.min(this.width, x)),
+              y: Math.max(0, Math.min(this.height, y))
+            };
+          }
+        }
+
+        const createShardFromPoly = (poly) => {
+          let minX = this.width, minY = this.height, maxX = 0, maxY = 0;
+          let cx = 0, cy = 0;
+          for (const p of poly) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+            cx += p.x;
+            cy += p.y;
+          }
+          cx /= poly.length;
+          cy /= poly.length;
+
+          const pad = 2;
+          const bMinX = Math.max(0, Math.floor(minX) - pad);
+          const bMinY = Math.max(0, Math.floor(minY) - pad);
+          const bMaxX = Math.min(this.width, Math.ceil(maxX) + pad);
+          const bMaxY = Math.min(this.height, Math.ceil(maxY) + pad);
+          const w = bMaxX - bMinX;
+          const h = bMaxY - bMinY;
+          if (w <= 0 || h <= 0) return;
+
+          const sprite = document.createElement("canvas");
+          sprite.width = w;
+          sprite.height = h;
+          const sCtx = sprite.getContext("2d");
+
+          sCtx.save();
+          sCtx.beginPath();
+          sCtx.moveTo(poly[0].x - bMinX, poly[0].y - bMinY);
+          for (let i = 1; i < poly.length; i++) {
+            sCtx.lineTo(poly[i].x - bMinX, poly[i].y - bMinY);
+          }
+          sCtx.closePath();
+          sCtx.clip();
+          sCtx.drawImage(this.bufferCanvas, bMinX, bMinY, w, h, 0, 0, w, h);
+          sCtx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+          sCtx.lineWidth = 1.2;
+          sCtx.stroke();
+          sCtx.restore();
+
+          const dx = cx - impactX;
+          const dy = cy - impactY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const angle = Math.atan2(dy, dx);
+          const maxDist = Math.hypot(this.width, this.height);
+          const delay = Math.min((dist / maxDist) * 10, 8);
+          const force = (Math.max(1.5, 16 - (dist / 42)) + Math.random() * 5) * 0.5;
+
+          this.shards.push({
+            sprite,
+            x: cx,
+            y: cy,
+            offsetX: bMinX - cx,
+            offsetY: bMinY - cy,
+            vx: Math.cos(angle) * force + (Math.random() - 0.5) * 1.75,
+            vy: Math.sin(angle) * force - Math.random() * 2.25,
+            gravity: 0.48 + Math.random() * 0.28,
+            rotation: 0,
+            vRot: (Math.random() - 0.5) * 0.22,
+            scale: 1,
+            vScale: (Math.random() - 0.3) * 0.014,
+            alpha: 1,
+            delay
+          });
+        };
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const p0 = pts[r][c];
+            const p1 = pts[r][c + 1];
+            const p2 = pts[r + 1][c + 1];
+            const p3 = pts[r + 1][c];
+            if (Math.random() > 0.25) {
+              if (Math.random() > 0.5) {
+                createShardFromPoly([p0, p1, p2]);
+                createShardFromPoly([p0, p2, p3]);
+              } else {
+                createShardFromPoly([p0, p1, p3]);
+                createShardFromPoly([p1, p2, p3]);
+              }
+            } else {
+              createShardFromPoly([p0, p1, p2, p3]);
+            }
+          }
+        }
+      }
+
+      resetAutoTimer() {
+        if (this.autoTimer !== null) {
+          clearInterval(this.autoTimer);
+          this.autoTimer = null;
+        }
+        if (this.autoPlay) {
+          this.autoTimer = setInterval(() => {
+            this.shatterTo(this.currentIndex + 1, 320, 240);
+          }, 4000);
+        }
+      }
+
+      shatterTo(targetIndex, clickX = 320, clickY = 240) {
+        if (this.isShattering || this.images.length < 2) return;
+        playEffectSound();
+        this.resetAutoTimer();
+
+        this.isShattering = true;
+        this.setNavEnabled(false);
+        this.nextIndex = (targetIndex + this.images.length) % this.images.length;
+        this.drawImageCover(this.bufferCtx, this.images[this.currentIndex]);
+        this.createShards(clickX, clickY);
+        this.crackFlash = 1.0;
+
+        this.lastFrameTime = performance.now();
+        rafId = requestAnimationFrame((t) => this.animate(t));
+      }
+
+      setNavEnabled(enabled) {
+        const prevBtn = document.getElementById("btnPrev");
+        const nextBtn = document.getElementById("btnNext");
+        if (prevBtn) prevBtn.disabled = !enabled;
+        if (nextBtn) nextBtn.disabled = !enabled;
+      }
+
+      animate(now) {
+        if (!this.isShattering || !isJsActive || isPageExited) return;
+        rafId = requestAnimationFrame((t) => this.animate(t));
+
+        const elapsed = now - this.lastFrameTime;
+        if (elapsed < this.fpsInterval) return;
+        this.lastFrameTime = now - (elapsed % this.fpsInterval);
+
+        this.drawImageCover(this.ctx, this.images[this.nextIndex]);
+
+        let activeShards = 0;
+        const ts = this.timeScale;
+
+        for (let i = 0; i < this.shards.length; i++) {
+          const s = this.shards[i];
+          if (s.delay > 0) {
+            s.delay -= ts;
+            activeShards++;
+            this.ctx.save();
+            this.ctx.translate(s.x, s.y);
+            this.ctx.drawImage(s.sprite, s.offsetX, s.offsetY);
+            this.ctx.restore();
+            continue;
+          }
+          if (s.y > this.height + 150 || s.alpha <= 0.02) continue;
+
+          activeShards++;
+          s.x += s.vx * ts;
+          s.y += s.vy * ts;
+          s.vy += s.gravity * ts;
+          s.rotation += s.vRot * ts;
+          s.scale = Math.max(0.2, s.scale + s.vScale * ts);
+          if (s.y > this.height * 0.68) s.alpha -= 0.035 * ts;
+
+          this.ctx.save();
+          this.ctx.translate(s.x, s.y);
+          this.ctx.rotate(s.rotation);
+          this.ctx.scale(s.scale, s.scale);
+          if (s.alpha < 1) this.ctx.globalAlpha = Math.max(0, s.alpha);
+          this.ctx.drawImage(s.sprite, s.offsetX, s.offsetY);
+          this.ctx.restore();
+        }
+
+        if (this.crackFlash > 0) {
+          this.ctx.fillStyle = `rgba(255, 255, 255, ${this.crackFlash * 0.22})`;
+          this.ctx.fillRect(0, 0, this.width, this.height);
+          this.crackFlash -= 0.14 * ts;
+        }
+
+        if (activeShards === 0) {
+          this.shards = [];
+          this.currentIndex = this.nextIndex;
+          this.drawImageCover(this.ctx, this.images[this.currentIndex]);
+          this.updateCounter();
+          this.isShattering = false;
+          this.setNavEnabled(true);
+          rafId = null;
+        }
+      }
+    }
+
+    const localImages = Array.from({ length: 10 }, (_, i) => {
+      const num = String(i + 1).padStart(2, "0");
+      return `resources/images/snow_mountain_${num}.jpg`;
+    });
+
+    const gallery = new GlassShatterGallery("canvas", localImages, "counter", 36);
+    gallery.init();
+
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      gallery.shatterTo(gallery.currentIndex - 1, 320, 240);
+    });
+
+    document.getElementById("btnNext").addEventListener("click", () => {
+      gallery.shatterTo(gallery.currentIndex + 1, 320, 240);
+    });
+
+    const btnAuto = document.getElementById("btnAuto");
+    gallery.autoPlay = true;
+    gallery.resetAutoTimer();
+
+    btnAuto.addEventListener("click", () => {
+      gallery.autoPlay = !gallery.autoPlay;
+      if (gallery.autoPlay) {
+        btnAuto.querySelector(".lbl").textContent = "AUTO ON";
+        btnAuto.classList.add("active");
+        gallery.resetAutoTimer();
+      } else {
+        btnAuto.querySelector(".lbl").textContent = "AUTO OFF";
+        btnAuto.classList.remove("active");
+        gallery.resetAutoTimer();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopAllAudio();
+    });
+
+    window.addEventListener("pagehide", () => {
+      isPageExited = true;
+      stopAllAudio();
+    });
+
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "pauseAudio") {
+        isJsActive = false;
+        stopAllAudio();
+      }
+    });
+  </script>
+</body>
+</html>
