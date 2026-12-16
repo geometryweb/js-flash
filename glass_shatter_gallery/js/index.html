@@ -250,7 +250,7 @@
     let isJsActive = true;
     let rafId = null;
 
-    const EffectSound = new Audio("resources/sound/glass_shatter.wav");
+    const EffectSound = new Audio("../resources/sound/glass_shatter.wav");
     EffectSound.loop = false;
     EffectSound.volume = EFFECT_VOLUME;
 
@@ -558,7 +558,7 @@
 
     const localImages = Array.from({ length: 10 }, (_, i) => {
       const num = String(i + 1).padStart(2, "0");
-      return `resources/images/snow_mountain_${num}.jpg`;
+      return `../resources/images/snow_mountain_${num}.jpg`;
     });
 
     const gallery = new GlassShatterGallery("canvas", localImages, "counter", 36);
