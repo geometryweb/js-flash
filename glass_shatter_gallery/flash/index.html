@@ -138,6 +138,7 @@
     window.RufflePlayer.config = {
       autoplay: "on",
       unmuteOverlay: "hidden",
+      splashScreen: false,
       backgroundColor: "#ffffff",
       letterbox: "off",
       contextMenu: "off"
@@ -264,6 +265,7 @@
       playerMount.appendChild(player);
       player.load({
         url: "glass_shatter_gallery_2026_12_13.swf",
+        splashScreen: false,
         backgroundColor: "#ffffff"
       }).then(() => {
         const loadingEl = document.getElementById("flash-loading");
