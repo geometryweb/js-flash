@@ -126,6 +126,7 @@
     const exitFsBtn = document.getElementById("exit-fs-btn");
     const naverHintBtn = document.getElementById("naver-exit-hint");
 
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     let isRotatedFs = false;
 
     function applyRotatedLayout(rotated) {
@@ -147,17 +148,18 @@
 
     function updateFsUI() {
       const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      const isMobile = window.innerWidth <= 900 || ("ontouchstart" in window);
-      const isPortrait = window.innerHeight >= window.innerWidth;
-
+      fsControls.style.display = isFs ? "flex" : "none";
       if (!isFs) {
         applyRotatedLayout(false);
-        fsControls.style.display = "none";
         naverHintBtn.style.display = "none";
         return;
       }
 
-      fsControls.style.display = (!isMobile || (isPortrait && !isRotatedFs)) ? "block" : "none";
+      const isPortrait = window.innerHeight > window.innerWidth;
+      if (!isPortrait && isRotatedFs) {
+        applyRotatedLayout(false);
+      }
+      exitFsBtn.style.display = (!isMobile || (isPortrait && !isRotatedFs)) ? "inline-block" : "none";
 
       if (isMobile) {
         naverHintBtn.style.display = "block";
@@ -166,23 +168,31 @@
           naverHintBtn.style.position = "static";
           naverHintBtn.style.marginTop = "10px";
           naverHintBtn.style.transform = "none";
+          naverHintBtn.style.top = "auto";
+          naverHintBtn.style.right = "auto";
+          naverHintBtn.style.bottom = "auto";
+          naverHintBtn.style.left = "auto";
         } else if (isRotatedFs) {
           naverHintBtn.textContent = "전체화면 종료";
           naverHintBtn.style.position = "fixed";
-          naverHintBtn.style.top = "48px";
-          naverHintBtn.style.right = "-22px";
-          naverHintBtn.style.left = "";
           naverHintBtn.style.marginTop = "0";
+          naverHintBtn.style.whiteSpace = "nowrap";
           naverHintBtn.style.transformOrigin = "center";
           naverHintBtn.style.transform = "rotate(90deg)";
+          naverHintBtn.style.left = "auto";
+          naverHintBtn.style.bottom = "auto";
+          naverHintBtn.style.right = "-22px";
+          naverHintBtn.style.top = "48px";
         } else {
           naverHintBtn.textContent = "전체화면 종료";
           naverHintBtn.style.position = "fixed";
-          naverHintBtn.style.top = "12px";
-          naverHintBtn.style.left = "12px";
-          naverHintBtn.style.right = "";
           naverHintBtn.style.marginTop = "0";
+          naverHintBtn.style.whiteSpace = "nowrap";
           naverHintBtn.style.transform = "none";
+          naverHintBtn.style.right = "auto";
+          naverHintBtn.style.bottom = "auto";
+          naverHintBtn.style.left = "12px";
+          naverHintBtn.style.top = "12px";
         }
       } else {
         naverHintBtn.style.display = "none";
