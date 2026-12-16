@@ -111,9 +111,6 @@
       </div>
       <button type="button" class="glass-btn" id="naver-exit-hint">전체화면 보기</button>
     </div>
-    <div class="fs-footer">
-      <button type="button" class="glass-btn" id="enter-fs-btn">전체화면으로 크게 보기</button>
-    </div>
   </div>
 
   <script>
@@ -240,7 +237,7 @@
       }
     }
 
-    enterFsBtn.addEventListener("click", enterFullscreen);
+    if (enterFsBtn) enterFsBtn.addEventListener("click", enterFullscreen);
     exitFsBtn.addEventListener("click", exitFullscreen);
     naverHintBtn.addEventListener("click", () => {
       const isPortrait = window.innerHeight >= window.innerWidth;
