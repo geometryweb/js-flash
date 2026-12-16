@@ -92,6 +92,9 @@
       display: flex;
       justify-content: flex-end;
     }
+    @keyframes flash-spin {
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
@@ -100,7 +103,12 @@
       <div id="fs-controls">
         <button type="button" class="glass-btn" id="exit-fs-btn">게시글로 돌아가기</button>
       </div>
-      <div id="player-mount"></div>
+      <div id="player-mount">
+        <div id="flash-loading" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #ffffff; color: #64748b; font-size: 13px; z-index: 10;">
+          <div style="width: 28px; height: 28px; border: 3px solid #e2e8f0; border-top-color: #7c3aed; border-radius: 50%; animation: flash-spin 0.8s linear infinite;"></div>
+          <span>플래시를 불러오는 중입니다...</span>
+        </div>
+      </div>
       <button type="button" class="glass-btn" id="naver-exit-hint">전체화면 보기</button>
     </div>
     <div class="fs-footer">
@@ -108,6 +116,22 @@
     </div>
   </div>
 
+  <script>
+    (function() {
+      window.__ruffleAudioContexts = window.__ruffleAudioContexts || [];
+      const OrigAudioContext = window.AudioContext || window.webkitAudioContext;
+      if (OrigAudioContext && !OrigAudioContext.__wrapped) {
+        const WrappedAudioContext = function(...args) {
+          const ctx = new OrigAudioContext(...args);
+          window.__ruffleAudioContexts.push(ctx);
+          return ctx;
+        };
+        WrappedAudioContext.prototype = OrigAudioContext.prototype;
+        WrappedAudioContext.__wrapped = true;
+        window.AudioContext = window.webkitAudioContext = WrappedAudioContext;
+      }
+    })();
+  </script>
   <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
   <script>
     window.RufflePlayer = window.RufflePlayer || {};
@@ -241,6 +265,12 @@
       player.load({
         url: "glass_shatter_gallery_2026_12_13.swf",
         backgroundColor: "#ffffff"
+      }).then(() => {
+        const loadingEl = document.getElementById("flash-loading");
+        if (loadingEl) loadingEl.style.display = "none";
+      }).catch(() => {
+        const loadingEl = document.getElementById("flash-loading");
+        if (loadingEl) loadingEl.innerHTML = "<span>플래시를 불러오지 못했습니다.</span>";
       });
     });
   </script>
