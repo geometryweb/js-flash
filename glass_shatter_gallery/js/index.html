@@ -469,10 +469,10 @@
 
       shatterTo(targetIndex, clickX = 320, clickY = 240) {
         if (this.isShattering || this.images.length < 2) return;
-        playEffectSound();
         this.resetAutoTimer();
 
         this.isShattering = true;
+        this.sfxPlayed = false;
         this.setNavEnabled(false);
         this.nextIndex = (targetIndex + this.images.length) % this.images.length;
         this.drawImageCover(this.bufferCtx, this.images[this.currentIndex]);
@@ -497,6 +497,11 @@
         const elapsed = now - this.lastFrameTime;
         if (elapsed < this.fpsInterval) return;
         this.lastFrameTime = now - (elapsed % this.fpsInterval);
+
+        if (!this.sfxPlayed) {
+          this.sfxPlayed = true;
+          playEffectSound();
+        }
 
         this.drawImageCover(this.ctx, this.images[this.nextIndex]);
 
