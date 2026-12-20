@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crack Shatter Gallery - JS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+    }
+    .gallery-wrapper {
+      position: relative;
+      width: 680px;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-sizing: border-box;
+    }
+    .viewport {
+      position: relative;
+      width: 640px;
+      height: 480px;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .info-row {
+      margin-top: 10px;
+      height: 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+    .counter-box {
+      grid-column: 2;
+      padding: 2px 12px;
+      border-radius: 4px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      min-width: 66px;
+    }
+    .credit-box {
+      grid-column: 3;
+      text-align: right;
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .credit-link,
+    .credit-link:visited,
+    .credit-link:hover,
+    .credit-link:active {
+      text-decoration: none !important;
+      color: #64748b !important;
+      font-weight: 600;
+    }
+    .control-bar {
+      margin-top: 8px;
+      height: 48px;
+      padding: 0 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+    .ctrl-left {
+      grid-column: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .ctrl-center {
+      grid-column: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .ctrl-right {
+      grid-column: 3;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    /* 보라색 계통 AUTO ON/OFF 토글 버튼 */
+    .toggle-btn {
+      position: relative;
+      width: 92px;
+      height: 30px;
+      padding: 0;
+      border-radius: 15px;
+      border: 1px solid #cbd5e1;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .toggle-btn.active {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+    .toggle-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: left 0.2s, background 0.2s;
+    }
+    .toggle-btn.active .toggle-knob {
+      left: 65px;
+      background: #7c3aed;
+    }
+    .toggle-label {
+      width: 100%;
+      text-align: center;
+      padding-left: 20px;
+      padding-right: 4px;
+      letter-spacing: 0.2px;
+    }
+    .toggle-btn.active .toggle-label {
+      padding-left: 4px;
+      padding-right: 20px;
+    }
+    /* Next / Prev 버튼 세트 2 (보라색 그라데이션) */
+    .nav-btn {
+      width: 96px;
+      height: 34px;
+      border: none;
+      border-radius: 17px;
+      background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 6px;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.28);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .nav-btn:hover {
+      filter: brightness(1.06);
+    }
+    .nav-btn:active {
+      transform: scale(0.97);
+    }
+    .nav-icon-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #7c3aed;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .nav-text {
+      min-width: 34px;
+      text-align: center;
+    }
+    /* 사운드 제어 버튼 */
+    .sound-btn {
+      height: 28px;
+      min-width: 58px;
+      padding: 0 8px;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #64748b;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sound-btn.active {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+    /* 전체화면 모드 스타일 */
+    .gallery-wrapper:fullscreen,
+    .gallery-wrapper:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      border: none;
+      border-radius: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .fs-exit-btn {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 9999;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    .gallery-wrapper:fullscreen .fs-exit-btn,
+    .gallery-wrapper:-webkit-full-screen .fs-exit-btn {
+      display: inline-flex;
+      align-items: center;
+    }
+    .rotate-hint {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+    @media (orientation: portrait) and (max-width: 680px) {
+      .gallery-wrapper:fullscreen .rotate-hint,
+      .gallery-wrapper:-webkit-full-screen .rotate-hint {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-wrapper" id="galleryRoot">
+    <button type="button" class="fs-exit-btn" id="fsExitBtn">원본 크기</button>
+    <div class="rotate-hint">폰을 가로로 돌리면 전체 화면 보기 됩니다</div>
+
+    <div class="viewport" id="viewport" title="클릭하면 대각선 균열 후 산산조각 전환됩니다.">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="info-row">
+      <div></div>
+      <div class="counter-box" id="counter">1 / 10</div>
+      <div class="credit-box">
+        <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">blog.naver.com/jungman3</a>
+      </div>
+    </div>
+
+    <div class="control-bar">
+      <div class="ctrl-left">
+        <button type="button" class="toggle-btn active" id="autoToggleBtn" aria-pressed="true">
+          <span class="toggle-knob"></span>
+          <span class="toggle-label" id="autoToggleLabel">AUTO ON</span>
+        </button>
+      </div>
+      <div class="ctrl-center">
+        <button type="button" class="nav-btn" id="prevBtn">
+          <span class="nav-icon-box">&lt;</span>
+          <span class="nav-text">Prev</span>
+        </button>
+        <button type="button" class="nav-btn" id="nextBtn">
+          <span class="nav-text">Next</span>
+          <span class="nav-icon-box">&gt;</span>
+        </button>
+      </div>
+      <div class="ctrl-right">
+        <button type="button" class="sound-btn active" id="bgmBtn" aria-pressed="true">BGM ON</button>
+        <button type="button" class="sound-btn active" id="sfxBtn" aria-pressed="true">SFX ON</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class CrackShatterGallery {
+      constructor(canvasId, imageUrls, counterId, targetFPS = 36) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d', { alpha: false });
+        this.counterEl = document.getElementById(counterId);
+
+        this.width = this.canvas.width = 640;
+        this.height = this.canvas.height = 480;
+
+        this.targetFPS = targetFPS;
+        this.fpsInterval = 1000 / this.targetFPS;
+        this.lastFrameTime = 0;
+        this.timeScale = 60 / this.targetFPS;
+
+        this.bufferCanvas = document.createElement('canvas');
+        this.bufferCanvas.width = this.width;
+        this.bufferCanvas.height = this.height;
+        this.bufferCtx = this.bufferCanvas.getContext('2d');
+
+        this.imageUrls = imageUrls;
+        this.images = [];
+        this.currentIndex = 0;
+        this.nextIndex = 0;
+
+        this.state = 'IDLE'; // IDLE | CRACKING | SHATTERING
+        this.crackLines = [];
+        this.crackVertices = [];
+        this.crackProgress = 0;
+        this.holdFrames = 0;
+        this.shards = [];
+        this.crackFlash = 0;
+        this.frame = 0;
+
+        // 사운드 관리
+        this.bgmEnabled = true;
+        this.sfxEnabled = true;
+        this.bgm = new Audio('../resources/sound/The_rain_AM_02_00_sim_taehan.mp3');
+        this.bgm.loop = true;
+        this.bgm.volume = 0.45;
+        this.sfx = new Audio('../resources/sound/shutterSound.wav');
+        this.sfx.volume = 0.85;
+        this.audioUnlocked = false;
+
+        // 자동 재생
+        this.autoPlay = true;
+        this.autoIntervalMs = 4000;
+        this.autoTimer = null;
+      }
+
+      unlockAudio() {
+        if (this.audioUnlocked) return;
+        this.audioUnlocked = true;
+        if (this.bgmEnabled) {
+          this.bgm.play().catch(() => {});
+        }
+      }
+
+      stopAllAudio() {
+        try { this.bgm.pause(); } catch (e) {}
+        try { this.sfx.pause(); this.sfx.currentTime = 0; } catch (e) {}
+      }
+
+      playSfx() {
+        if (!this.sfxEnabled) return;
+        try {
+          this.sfx.currentTime = 0;
+          this.sfx.play().catch(() => {});
+        } catch (e) {}
+      }
+
+      async init() {
+        const promises = this.imageUrls.map(url => {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(url);
+            img.src = url;
+          });
+        });
+
+        try {
+          this.images = await Promise.all(promises);
+          this.drawImageCover(this.ctx, this.images[0]);
+          this.updateCounter();
+          this.startAutoTimer();
+        } catch (err) {
+          this.ctx.fillStyle = '#f8fafc';
+          this.ctx.fillRect(0, 0, this.width, this.height);
+          this.ctx.fillStyle = '#dc2626';
+          this.ctx.font = '14px sans-serif';
+          this.ctx.fillText('이미지 로드 실패: ' + err, 24, 40);
+        }
+      }
+
+      startAutoTimer() {
+        this.clearAutoTimer();
+        if (!this.autoPlay) return;
+        this.autoTimer = setInterval(() => {
+          if (this.state === 'IDLE') {
+            this.triggerTransition(1);
+          }
+        }, this.autoIntervalMs);
+      }
+
+      clearAutoTimer() {
+        if (this.autoTimer !== null) {
+          clearInterval(this.autoTimer);
+          this.autoTimer = null;
+        }
+      }
+
+      resetAutoTimer() {
+        if (this.autoPlay) {
+          this.startAutoTimer();
+        }
+      }
+
+      updateCounter() {
+        if (this.counterEl) {
+          this.counterEl.textContent = (this.currentIndex + 1) + ' / ' + this.images.length;
+        }
+      }
+
+      drawImageCover(ctx, img) {
+        const scale = Math.max(this.width / img.width, this.height / img.height);
+        const x = (this.width / 2) - (img.width / 2) * scale;
+        const y = (this.height / 2) - (img.height / 2) * scale;
+        ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+      }
+
+      generateDiagonalCracks() {
+        const cx = this.width / 2;
+        const cy = this.height / 2;
+        this.crackLines = [];
+        this.crackVertices = [[cx, cy]];
+
+        const corners = [
+          [0, 0],
+          [this.width, this.height],
+          [this.width, 0],
+          [0, this.height]
+        ];
+
+        corners.forEach(([tx, ty], idx) => {
+          const mainPath = this.createJaggedPath(cx, cy, tx, ty, 10, 14);
+          this.crackLines.push({
+            points: mainPath,
+            width: 2.2,
+            startRatio: idx < 2 ? 0.0 : 0.12,
+            endRatio: idx < 2 ? 0.85 : 1.0
+          });
+          this.crackVertices.push(...mainPath);
+
+          [3, 7].forEach(branchIdx => {
+            const startPt = mainPath[branchIdx];
+            const baseAngle = Math.atan2(ty - cy, tx - cx);
+            const branchAngle = baseAngle + (Math.random() > 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.4);
+            const branchLen = 80 + Math.random() * 110;
+            const bx = Math.max(0, Math.min(this.width, startPt[0] + Math.cos(branchAngle) * branchLen));
+            const by = Math.max(0, Math.min(this.height, startPt[1] + Math.sin(branchAngle) * branchLen));
+
+            const branchPath = this.createJaggedPath(startPt[0], startPt[1], bx, by, 4, 8);
+            this.crackLines.push({
+              points: branchPath,
+              width: 1.2,
+              startRatio: 0.35 + idx * 0.08,
+              endRatio: 1.0
+            });
+            this.crackVertices.push(...branchPath);
+          });
+        });
+      }
+
+      createJaggedPath(x1, y1, x2, y2, segments, jitterAmount) {
+        const pts = [[x1, y1]];
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        for (let i = 1; i < segments; i++) {
+          const t = i / segments;
+          const offset = (Math.random() - 0.5) * jitterAmount * 2;
+          const px = Math.max(0, Math.min(this.width, x1 + dx * t + nx * offset));
+          const py = Math.max(0, Math.min(this.height, y1 + dy * t + ny * offset));
+          pts.push([px, py]);
+        }
+        pts.push([x2, y2]);
+        return pts;
+      }
+
+      renderCracks(progress) {
+        this.ctx.save();
+        this.ctx.lineCap = 'round';
+        this.ctx.lineJoin = 'miter';
+
+        for (const line of this.crackLines) {
+          if (progress <= line.startRatio) continue;
+          const localT = Math.min(1, (progress - line.startRatio) / (line.endRatio - line.startRatio));
+          const pts = line.points;
+          const totalSegs = pts.length - 1;
+          const exactSeg = localT * totalSegs;
+          const fullSegs = Math.floor(exactSeg);
+          const partialT = exactSeg - fullSegs;
+
+          this.ctx.beginPath();
+          this.ctx.moveTo(pts[0][0] + 1.5, pts[0][1] + 1.5);
+          for (let i = 1; i <= fullSegs; i++) {
+            this.ctx.lineTo(pts[i][0] + 1.5, pts[i][1] + 1.5);
+          }
+          if (fullSegs < totalSegs) {
+            const pA = pts[fullSegs];
+            const pB = pts[fullSegs + 1];
+            this.ctx.lineTo(
+              pA[0] + (pB[0] - pA[0]) * partialT + 1.5,
+              pA[1] + (pB[1] - pA[1]) * partialT + 1.5
+            );
+          }
+          this.ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+          this.ctx.lineWidth = line.width + 1.2;
+          this.ctx.stroke();
+
+          this.ctx.beginPath();
+          this.ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i <= fullSegs; i++) {
+            this.ctx.lineTo(pts[i][0], pts[i][1]);
+          }
+          if (fullSegs < totalSegs) {
+            const pA = pts[fullSegs];
+            const pB = pts[fullSegs + 1];
+            this.ctx.lineTo(
+              pA[0] + (pB[0] - pA[0]) * partialT,
+              pA[1] + (pB[1] - pA[1]) * partialT
+            );
+          }
+          this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          this.ctx.lineWidth = line.width;
+          this.ctx.stroke();
+        }
+        this.ctx.restore();
+      }
+
+      generateShards() {
+        const originX = this.width / 2;
+        const originY = this.height / 2;
+        const points = [...this.crackVertices];
+
+        const edgeStepsX = 6;
+        const edgeStepsY = 4;
+        for (let i = 0; i <= edgeStepsX; i++) {
+          const jitter = (i > 0 && i < edgeStepsX) ? (Math.random() - 0.5) * 24 : 0;
+          const x = Math.max(0, Math.min(this.width, (this.width / edgeStepsX) * i + jitter));
+          points.push([x, 0], [x, this.height]);
+        }
+        for (let j = 1; j < edgeStepsY; j++) {
+          const jitter = (Math.random() - 0.5) * 24;
+          const y = Math.max(0, Math.min(this.height, (this.height / edgeStepsY) * j + jitter));
+          points.push([0, y], [this.width, y]);
+        }
+
+        const rings = 3;
+        for (let r = 1; r <= rings; r++) {
+          const radius = Math.pow(r / rings, 1.35) * Math.max(this.width, this.height) * 0.78;
+          const count = 4 + r * 2;
+          for (let k = 0; k < count; k++) {
+            const angle = (Math.PI * 2 * k) / count + (Math.random() - 0.5) * 0.6;
+            const dist = radius * (0.7 + Math.random() * 0.55);
+            const px = Math.max(10, Math.min(this.width - 10, originX + Math.cos(angle) * dist));
+            const py = Math.max(10, Math.min(this.height - 10, originY + Math.sin(angle) * dist));
+            points.push([px, py]);
+          }
+        }
+
+        const triangles = this.triangulate(points);
+        const ts = this.timeScale;
+
+        this.shards = triangles.map(tri => {
+          const minX = Math.floor(Math.min(tri[0][0], tri[1][0], tri[2][0]));
+          const minY = Math.floor(Math.min(tri[0][1], tri[1][1], tri[2][1]));
+          const maxX = Math.ceil(Math.max(tri[0][0], tri[1][0], tri[2][0]));
+          const maxY = Math.ceil(Math.max(tri[0][1], tri[1][1], tri[2][1]));
+
+          const w = Math.max(1, maxX - minX + 4);
+          const h = Math.max(1, maxY - minY + 4);
+
+          const shardCanvas = document.createElement('canvas');
+          shardCanvas.width = w;
+          shardCanvas.height = h;
+          const sCtx = shardCanvas.getContext('2d');
+
+          sCtx.save();
+          sCtx.beginPath();
+          sCtx.moveTo(tri[0][0] - minX + 2, tri[0][1] - minY + 2);
+          sCtx.lineTo(tri[1][0] - minX + 2, tri[1][1] - minY + 2);
+          sCtx.lineTo(tri[2][0] - minX + 2, tri[2][1] - minY + 2);
+          sCtx.closePath();
+          sCtx.clip();
+
+          sCtx.drawImage(this.bufferCanvas, minX - 2, minY - 2, w, h, 0, 0, w, h);
+          sCtx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+          sCtx.lineWidth = 1.4;
+          sCtx.stroke();
+          sCtx.restore();
+
+          const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+          const cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+          const dx = cx - originX;
+          const dy = cy - originY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const angle = Math.atan2(dy, dx);
+
+          const impulse = Math.max(0.25, 1 - dist / 650);
+          const speed = (2.4 + Math.random() * 5.0) * impulse * ts;
+
+          return {
+            sprite: shardCanvas,
+            offsetX: (minX - 2) - cx,
+            offsetY: (minY - 2) - cy,
+            cx,
+            cy,
+            x: 0,
+            y: 0,
+            vx: (Math.cos(angle) * speed + (Math.random() - 0.5) * 1.4 * ts),
+            vy: (Math.sin(angle) * speed - (1.8 + Math.random() * 2.6) * impulse * ts),
+            gravity: (0.45 + Math.random() * 0.2) * ts * ts,
+            rotation: 0,
+            vRot: (Math.random() - 0.5) * 0.13 * (0.4 + impulse) * ts,
+            tilt: 0,
+            vTilt: (Math.random() - 0.5) * 0.09 * ts,
+            delay: Math.floor((dist / 70) / ts)
+          };
+        });
+      }
+
+      triangulate(points) {
+        const superTri = [
+          [-2000, -2000],
+          [4000, -2000],
+          [500, 4000]
+        ];
+        let triangles = [superTri];
+
+        for (const p of points) {
+          const badTriangles = [];
+          for (const t of triangles) {
+            if (this.inCircumcircle(p, t)) badTriangles.push(t);
+          }
+
+          const polygon = [];
+          for (const t of badTriangles) {
+            for (let i = 0; i < 3; i++) {
+              const edge = [t[i], t[(i + 1) % 3]];
+              const isShared = badTriangles.some(other => other !== t && this.hasEdge(other, edge));
+              if (!isShared) polygon.push(edge);
+            }
+          }
+
+          triangles = triangles.filter(t => !badTriangles.includes(t));
+          for (const edge of polygon) {
+            triangles.push([edge[0], edge[1], p]);
+          }
+        }
+
+        return triangles.filter(t => !t.some(v => superTri.includes(v)));
+      }
+
+      hasEdge(tri, edge) {
+        for (let i = 0; i < 3; i++) {
+          const a = tri[i];
+          const b = tri[(i + 1) % 3];
+          if ((a === edge[0] && b === edge[1]) || (a === edge[1] && b === edge[0])) return true;
+        }
+        return false;
+      }
+
+      inCircumcircle(p, tri) {
+        const [ax, ay] = tri[0];
+        const [bx, by] = tri[1];
+        const [cx, cy] = tri[2];
+        const [px, py] = p;
+
+        const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+        if (Math.abs(d) < 1e-6) return false;
+
+        const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
+        const uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
+
+        return (px - ux) ** 2 + (py - uy) ** 2 <= (ax - ux) ** 2 + (ay - uy) ** 2;
+      }
+
+      triggerTransition(dir = 1) {
+        if (this.state !== 'IDLE' || this.images.length < 2) return;
+
+        this.nextIndex = (this.currentIndex + dir + this.images.length) % this.images.length;
+        this.bufferCtx.clearRect(0, 0, this.width, this.height);
+        this.drawImageCover(this.bufferCtx, this.images[this.currentIndex]);
+
+        this.generateDiagonalCracks();
+        this.crackProgress = 0;
+        this.holdFrames = 0;
+        this.state = 'CRACKING';
+        this.lastFrameTime = performance.now();
+        this.playSfx();
+
+        requestAnimationFrame((now) => this.animate(now));
+      }
+
+      animate(now) {
+        if (this.state === 'IDLE') return;
+        requestAnimationFrame((nextNow) => this.animate(nextNow));
+
+        const elapsed = now - this.lastFrameTime;
+        if (elapsed < this.fpsInterval) return;
+        this.lastFrameTime = now - (elapsed % this.fpsInterval);
+
+        if (this.state === 'CRACKING') {
+          this.crackProgress += 0.085 * this.timeScale;
+
+          this.ctx.save();
+          if (this.crackProgress < 1.0) {
+            const shake = (1.0 - this.crackProgress) * 4.0;
+            this.ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+          }
+          this.ctx.drawImage(this.bufferCanvas, 0, 0);
+          this.renderCracks(Math.min(1.0, this.crackProgress));
+          this.ctx.restore();
+
+          if (this.crackProgress >= 1.0) {
+            this.holdFrames++;
+            if (this.holdFrames >= Math.ceil(6 / this.timeScale)) {
+              this.generateShards();
+              this.crackFlash = 1.0;
+              this.frame = 0;
+              this.state = 'SHATTERING';
+            }
+          }
+          return;
+        }
+
+        if (this.state === 'SHATTERING') {
+          this.frame++;
+          this.drawImageCover(this.ctx, this.images[this.nextIndex]);
+
+          const shadowFrames = Math.ceil(20 / this.timeScale);
+          if (this.frame < shadowFrames) {
+            this.ctx.fillStyle = `rgba(0, 0, 0, ${0.3 * (1 - this.frame / shadowFrames)})`;
+            this.ctx.fillRect(0, 0, this.width, this.height);
+          }
+
+          let activeShards = 0;
+          for (let i = 0; i < this.shards.length; i++) {
+            const s = this.shards[i];
+            if (this.frame > s.delay) {
+              s.vy += s.gravity;
+              s.x += s.vx;
+              s.y += s.vy;
+              s.rotation += s.vRot;
+              s.tilt += s.vTilt;
+            }
+            if (s.cy + s.y - 160 > this.height) continue;
+            activeShards++;
+
+            const scaleY = Math.cos(s.tilt);
+            this.ctx.save();
+            this.ctx.translate(s.cx + s.x, s.cy + s.y);
+            this.ctx.rotate(s.rotation);
+            this.ctx.scale(1, scaleY);
+
+            if (this.frame > s.delay) {
+              this.ctx.globalAlpha = 0.25;
+              this.ctx.drawImage(s.sprite, s.offsetX + 5, s.offsetY + 9);
+              this.ctx.globalAlpha = 1.0;
+            }
+            this.ctx.drawImage(s.sprite, s.offsetX, s.offsetY);
+            this.ctx.restore();
+          }
+
+          if (this.crackFlash > 0) {
+            this.ctx.fillStyle = `rgba(255, 255, 255, ${this.crackFlash * 0.25})`;
+            this.ctx.fillRect(0, 0, this.width, this.height);
+            this.crackFlash -= 0.14 * this.timeScale;
+          }
+
+          if (activeShards === 0) {
+            this.shards = [];
+            this.crackLines = [];
+            this.crackVertices = [];
+            this.currentIndex = this.nextIndex;
+            this.drawImageCover(this.ctx, this.images[this.currentIndex]);
+            this.updateCounter();
+            this.state = 'IDLE';
+          }
+        }
+      }
+    }
+
+    const imageList = Array.from({ length: 10 }, (_, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      return `../resources/images/fruit_${num}_640x480.jpg`;
+    });
+
+    const gallery = new CrackShatterGallery('canvas', imageList, 'counter', 36);
+    gallery.init();
+
+    const unlockOnce = () => gallery.unlockAudio();
+    document.addEventListener('pointerdown', unlockOnce, { once: true });
+
+    document.getElementById('viewport').addEventListener('click', () => {
+      gallery.unlockAudio();
+      gallery.resetAutoTimer();
+      gallery.triggerTransition(1);
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      gallery.unlockAudio();
+      gallery.resetAutoTimer();
+      gallery.triggerTransition(-1);
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      gallery.unlockAudio();
+      gallery.resetAutoTimer();
+      gallery.triggerTransition(1);
+    });
+
+    const autoBtn = document.getElementById('autoToggleBtn');
+    const autoLabel = document.getElementById('autoToggleLabel');
+    autoBtn.addEventListener('click', () => {
+      gallery.unlockAudio();
+      gallery.autoPlay = !gallery.autoPlay;
+      autoBtn.classList.toggle('active', gallery.autoPlay);
+      autoBtn.setAttribute('aria-pressed', String(gallery.autoPlay));
+      autoLabel.textContent = gallery.autoPlay ? 'AUTO ON' : 'AUTO OFF';
+      if (gallery.autoPlay) {
+        gallery.startAutoTimer();
+      } else {
+        gallery.clearAutoTimer();
+      }
+    });
+
+    const bgmBtn = document.getElementById('bgmBtn');
+    bgmBtn.addEventListener('click', () => {
+      gallery.unlockAudio();
+      gallery.bgmEnabled = !gallery.bgmEnabled;
+      bgmBtn.classList.toggle('active', gallery.bgmEnabled);
+      bgmBtn.setAttribute('aria-pressed', String(gallery.bgmEnabled));
+      bgmBtn.textContent = gallery.bgmEnabled ? 'BGM ON' : 'BGM OFF';
+      if (gallery.bgmEnabled) {
+        gallery.bgm.play().catch(() => {});
+      } else {
+        gallery.bgm.pause();
+      }
+    });
+
+    const sfxBtn = document.getElementById('sfxBtn');
+    sfxBtn.addEventListener('click', () => {
+      gallery.unlockAudio();
+      gallery.sfxEnabled = !gallery.sfxEnabled;
+      sfxBtn.classList.toggle('active', gallery.sfxEnabled);
+      sfxBtn.setAttribute('aria-pressed', String(gallery.sfxEnabled));
+      sfxBtn.textContent = gallery.sfxEnabled ? 'SFX ON' : 'SFX OFF';
+    });
+
+    // 탭 이탈 시 사운드 정지
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        gallery.stopAllAudio();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      gallery.stopAllAudio();
+    });
+
+    // 전체화면 종료 버튼
+    document.getElementById('fsExitBtn').addEventListener('click', () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      }
+    });
+  </script>
+</body>
+</html>
