@@ -366,14 +366,11 @@
         this.crackFlash = 0;
         this.frame = 0;
 
-        // 사운드 관리
-        this.bgmEnabled = true;
-        this.sfxEnabled = true;
-        this.bgm = new Audio('../resources/sound/The_rain_AM_02_00_sim_taehan.mp3');
-        this.bgm.loop = true;
-        this.bgm.volume = 0.45;
-        this.sfx = new Audio('../resources/sound/glass_shatter.wav');
-        this.sfx.volume = 0.85;
+        // 효과음 2단계 (배경음 없음)
+        this.crackSfx = new Audio('../resources/sound/glass_crack.wav');
+        this.crackSfx.volume = 0.85;
+        this.shatterSfx = new Audio('../resources/sound/glass_shatter.wav');
+        this.shatterSfx.volume = 0.85;
         this.audioUnlocked = false;
 
         // 자동 재생
@@ -383,23 +380,25 @@
       }
 
       unlockAudio() {
-        if (this.audioUnlocked) return;
         this.audioUnlocked = true;
-        if (this.bgmEnabled) {
-          this.bgm.play().catch(() => {});
-        }
       }
 
       stopAllAudio() {
-        try { this.bgm.pause(); } catch (e) {}
-        try { this.sfx.pause(); this.sfx.currentTime = 0; } catch (e) {}
+        try { this.crackSfx.pause(); this.crackSfx.currentTime = 0; } catch (e) {}
+        try { this.shatterSfx.pause(); this.shatterSfx.currentTime = 0; } catch (e) {}
       }
 
-      playSfx() {
-        if (!this.sfxEnabled) return;
+      playCrackSfx() {
         try {
-          this.sfx.currentTime = 0;
-          this.sfx.play().catch(() => {});
+          this.crackSfx.currentTime = 0;
+          this.crackSfx.play().catch(() => {});
+        } catch (e) {}
+      }
+
+      playShatterSfx() {
+        try {
+          this.shatterSfx.currentTime = 0;
+          this.shatterSfx.play().catch(() => {});
         } catch (e) {}
       }
 
@@ -739,7 +738,7 @@
         this.state = 'CRACKING';
         this.setNavEnabled(false);
         this.lastFrameTime = performance.now();
-        this.playSfx();
+        this.playCrackSfx();
 
         requestAnimationFrame((now) => this.animate(now));
       }
@@ -778,6 +777,7 @@
               this.crackFlash = 1.0;
               this.frame = 0;
               this.state = 'SHATTERING';
+              this.playShatterSfx();
             }
           }
           return;
