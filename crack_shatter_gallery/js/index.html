@@ -289,9 +289,9 @@
 
     <div class="info-row">
       <div></div>
-      <div class="counter-box" id="counter">1 / 10</div>
+      <div class="counter-box" id="counter">01 / 10</div>
       <div class="credit-box">
-        <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">blog.naver.com/jungman3</a>
+        <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">BY Kim Jeongman</a>
       </div>
     </div>
 
@@ -303,19 +303,26 @@
         </button>
       </div>
       <div class="ctrl-center">
-        <button type="button" class="nav-btn" id="prevBtn">
-          <span class="nav-icon-box">&lt;</span>
+        <button type="button" class="nav-btn" id="prevBtn" aria-label="이전">
+          <span class="nav-icon-box">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="11" y1="7" x2="3" y2="7" />
+              <polyline points="7,3 3,7 7,11" />
+            </svg>
+          </span>
           <span class="nav-text">Prev</span>
         </button>
-        <button type="button" class="nav-btn" id="nextBtn">
+        <button type="button" class="nav-btn" id="nextBtn" aria-label="다음">
           <span class="nav-text">Next</span>
-          <span class="nav-icon-box">&gt;</span>
+          <span class="nav-icon-box">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="7" x2="11" y2="7" />
+              <polyline points="7,3 11,7 7,11" />
+            </svg>
+          </span>
         </button>
       </div>
-      <div class="ctrl-right">
-        <button type="button" class="sound-btn active" id="bgmBtn" aria-pressed="true">BGM ON</button>
-        <button type="button" class="sound-btn active" id="sfxBtn" aria-pressed="true">SFX ON</button>
-      </div>
+      <div class="ctrl-right"></div>
     </div>
   </div>
 
@@ -439,7 +446,9 @@
 
       updateCounter() {
         if (this.counterEl) {
-          this.counterEl.textContent = (this.currentIndex + 1) + ' / ' + this.images.length;
+          const cur = String(this.currentIndex + 1).padStart(2, '0');
+          const tot = String(this.images.length).padStart(2, '0');
+          this.counterEl.textContent = cur + ' / ' + tot;
         }
       }
 
@@ -863,27 +872,11 @@
       }
     });
 
-    const bgmBtn = document.getElementById('bgmBtn');
-    bgmBtn.addEventListener('click', () => {
-      gallery.unlockAudio();
-      gallery.bgmEnabled = !gallery.bgmEnabled;
-      bgmBtn.classList.toggle('active', gallery.bgmEnabled);
-      bgmBtn.setAttribute('aria-pressed', String(gallery.bgmEnabled));
-      bgmBtn.textContent = gallery.bgmEnabled ? 'BGM ON' : 'BGM OFF';
-      if (gallery.bgmEnabled) {
-        gallery.bgm.play().catch(() => {});
-      } else {
-        gallery.bgm.pause();
+    // 부모(iframe)로부터의 사운드 정지 메시지 수신
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'pauseAudio') {
+        gallery.stopAllAudio();
       }
-    });
-
-    const sfxBtn = document.getElementById('sfxBtn');
-    sfxBtn.addEventListener('click', () => {
-      gallery.unlockAudio();
-      gallery.sfxEnabled = !gallery.sfxEnabled;
-      sfxBtn.classList.toggle('active', gallery.sfxEnabled);
-      sfxBtn.setAttribute('aria-pressed', String(gallery.sfxEnabled));
-      sfxBtn.textContent = gallery.sfxEnabled ? 'SFX ON' : 'SFX OFF';
     });
 
     // 탭 이탈 시 사운드 정지
