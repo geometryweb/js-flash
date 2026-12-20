@@ -181,6 +181,12 @@
     .nav-btn:active {
       transform: scale(0.97);
     }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      pointer-events: none;
+      box-shadow: none;
+    }
     .nav-icon-box {
       width: 24px;
       height: 24px;
@@ -731,10 +737,18 @@
         this.crackProgress = 0;
         this.holdFrames = 0;
         this.state = 'CRACKING';
+        this.setNavEnabled(false);
         this.lastFrameTime = performance.now();
         this.playSfx();
 
         requestAnimationFrame((now) => this.animate(now));
+      }
+
+      setNavEnabled(enabled) {
+        const prev = document.getElementById('prevBtn');
+        const next = document.getElementById('nextBtn');
+        if (prev) prev.disabled = !enabled;
+        if (next) next.disabled = !enabled;
       }
 
       animate(now) {
@@ -821,6 +835,7 @@
             this.drawImageCover(this.ctx, this.images[this.currentIndex]);
             this.updateCounter();
             this.state = 'IDLE';
+            this.setNavEnabled(true);
           }
         }
       }
