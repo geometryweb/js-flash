@@ -791,6 +791,8 @@
         this.drawImageCover(this.bufferCtx, this.images[this.currentIndex]);
 
         this.generateDiagonalCracks();
+        this.shards = [];
+        this.shardsReady = false;
         this.crackProgress = 0;
         this.holdFrames = 0;
         this.state = 'CRACKING';
@@ -828,10 +830,19 @@
           this.renderCracks(Math.min(1.0, this.crackProgress));
           this.ctx.restore();
 
+          // 균열이 진행되는 동안 파편을 미리 계산/생성해 두어, 깨지는 순간 멈칫함(0ms 지연) 제거
+          if (!this.shardsReady && this.crackProgress >= 0.15) {
+            this.generateShards();
+            this.shardsReady = true;
+          }
+
           if (this.crackProgress >= 1.0) {
             this.holdFrames++;
-            if (this.holdFrames >= Math.ceil(6 / this.timeScale)) {
-              this.generateShards();
+            if (this.holdFrames >= Math.ceil(3 / this.timeScale)) {
+              if (!this.shardsReady) {
+                this.generateShards();
+                this.shardsReady = true;
+              }
               this.crackFlash = 1.0;
               this.frame = 0;
               this.state = 'SHATTERING';
