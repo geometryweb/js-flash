@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
@@ -7,6 +7,11 @@
   <style>
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button,
+    canvas {
+      touch-action: manipulation;
     }
     body {
       margin: 0;
@@ -372,20 +377,69 @@
         }
       }
 
+      // Web Audio API (모바일 0ms 효과음 지연 방지 + 기존 Audio 폴백)
+      const AudioCtxCls = window.AudioContext || window.webkitAudioContext;
+      const webAudioCtx = AudioCtxCls ? new AudioCtxCls() : null;
+      let springBuf = null;
+      let tadaBuf = null;
+      const activeWebSources = [];
+
+      if (webAudioCtx) {
+        fetch("resources/sound/effect_spring.wav")
+          .then(function (r) { return r.arrayBuffer(); })
+          .then(function (a) { return webAudioCtx.decodeAudioData(a); })
+          .then(function (b) { springBuf = b; })
+          .catch(function () {});
+        fetch("resources/sound/effect_tada.wav")
+          .then(function (r) { return r.arrayBuffer(); })
+          .then(function (a) { return webAudioCtx.decodeAudioData(a); })
+          .then(function (b) { tadaBuf = b; })
+          .catch(function () {});
+      }
+
+      function unlockWebAudio() {
+        if (webAudioCtx && webAudioCtx.state === "suspended") {
+          webAudioCtx.resume().catch(function () {});
+        }
+      }
+
+      function playWebBuffer(buf, vol, fallbackEl) {
+        if (webAudioCtx && buf) {
+          if (webAudioCtx.state === "suspended") {
+            webAudioCtx.resume().catch(function () {});
+          }
+          try {
+            const src = webAudioCtx.createBufferSource();
+            const gain = webAudioCtx.createGain();
+            src.buffer = buf;
+            gain.gain.value = vol;
+            src.connect(gain);
+            gain.connect(webAudioCtx.destination);
+            activeWebSources.push(src);
+            src.onended = function () {
+              const i = activeWebSources.indexOf(src);
+              if (i >= 0) activeWebSources.splice(i, 1);
+            };
+            src.start(0);
+            return;
+          } catch (e) {}
+        }
+        try {
+          fallbackEl.volume = vol;
+          fallbackEl.pause();
+          fallbackEl.currentTime = 0;
+          fallbackEl.play().catch(function () {});
+        } catch (e) {}
+      }
+
       function playEffectSound() {
         if (isPageExited || document.hidden || !isJsActive) return;
-        EffectSound.volume = 0.75;
-        EffectSound.pause();
-        EffectSound.currentTime = 0;
-        EffectSound.play().catch(function () {});
+        playWebBuffer(springBuf, 0.75, EffectSound);
       }
 
       function playTadaSound() {
         if (isPageExited || document.hidden || !isJsActive) return;
-        EffectTadaSound.volume = 0.75;
-        EffectTadaSound.pause();
-        EffectTadaSound.currentTime = 0;
-        EffectTadaSound.play().catch(function () {});
+        playWebBuffer(tadaBuf, 0.75, EffectTadaSound);
       }
 
       function setSound(on) {
@@ -438,6 +492,12 @@
         }
         BgmSound.pause();
         BgmSound.volume = 0;
+        while (activeWebSources.length > 0) {
+          try { activeWebSources.pop().stop(); } catch (e) {}
+        }
+        if (webAudioCtx && webAudioCtx.state === "running") {
+          try { webAudioCtx.suspend(); } catch (e) {}
+        }
         EffectSound.pause();
         EffectSound.currentTime = 0;
         EffectSound.volume = 0;
@@ -596,26 +656,44 @@
         resetAutoTimer();
       }
 
-      // 이벤트 바인딩
-      autoBtn.addEventListener("click", function () {
+      // 이벤트 바인딩 (모바일 pointerdown 즉각 반응)
+      autoBtn.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        unlockWebAudio();
         setAuto(!isAuto);
       });
 
-      prevBtn.addEventListener("click", function () {
+      prevBtn.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        unlockWebAudio();
         goToSlide(currentIdx - 1);
       });
 
-      nextBtn.addEventListener("click", function () {
+      nextBtn.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        unlockWebAudio();
         goToSlide(currentIdx + 1);
       });
 
-      bgmBtn.addEventListener("click", function () {
+      bgmBtn.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        unlockWebAudio();
         setSound(!isBgmOn);
       });
 
-      document.addEventListener("click", function () {
+      function onUserGesture() {
+        unlockWebAudio();
         if (isBgmOn && !bgmStarted && isJsActive && !isPageExited && !document.hidden) {
           ensureBgmPlaying();
+        }
+      }
+      document.addEventListener("pointerdown", onUserGesture, { passive: true });
+      document.addEventListener("touchstart", onUserGesture, { passive: true });
+      document.addEventListener("click", onUserGesture, { passive: true });
+
+      window.addEventListener("message", function (e) {
+        if (e.data && e.data.type === "pauseAudio") {
+          stopAllForExit();
         }
       });
 
@@ -655,10 +733,13 @@
         stopAllForExit();
       });
 
-      // 이미지 프리로드 및 초기 실행
+      // 이미지 프리로드 및 사전 디코딩(img.decode)
       IMAGE_PATHS.forEach(function (src, idx) {
         const img = new Image();
         img.onload = function () {
+          if (typeof img.decode === "function") {
+            img.decode().catch(function () {});
+          }
           loadedCount++;
           if (idx === 0 && !isTransitioning) {
             ctx.drawImage(img, 0, 0, W, H);
