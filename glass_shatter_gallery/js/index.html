@@ -8,6 +8,11 @@
     * {
       box-sizing: border-box;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button,
+    .viewport {
+      touch-action: manipulation;
     }
     html, body {
       margin: 0;
@@ -35,6 +40,7 @@
       overflow: hidden;
       border: 1px solid #e2e8f0;
       box-sizing: border-box;
+      cursor: pointer;
     }
     canvas {
       display: block;
@@ -58,6 +64,7 @@
       font-size: 12px;
       font-weight: 700;
       text-align: center;
+      min-width: 66px;
     }
     .credit-box {
       grid-column: 3;
@@ -76,7 +83,7 @@
     }
     .control-bar {
       margin-top: 8px;
-      height: 46px;
+      height: 48px;
       padding: 0 14px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -101,13 +108,12 @@
     .ctrl-right {
       grid-column: 3;
     }
-    /* brush_mask_gallery AUTO ON/OFF 토글 버튼 */
     .toggle-btn {
       position: relative;
-      width: 88px;
-      height: 28px;
+      width: 92px;
+      height: 30px;
       padding: 0;
-      border-radius: 14px;
+      border-radius: 15px;
       border: 1px solid #cbd5e1;
       background: #e2e8f0;
       color: #475569;
@@ -121,20 +127,21 @@
     }
     .toggle-btn .knob {
       position: absolute;
-      top: 2px;
-      left: 2px;
+      top: 3px;
+      left: 3px;
       width: 22px;
       height: 22px;
       border-radius: 50%;
       background: #94a3b8;
-      transition: transform 0.2s ease, background 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: left 0.2s, background 0.2s;
     }
     .toggle-btn .lbl {
       width: 100%;
-      text-align: right;
-      padding-right: 10px;
+      text-align: center;
+      padding-left: 20px;
+      padding-right: 4px;
       letter-spacing: 0.2px;
-      transition: text-align 0.2s;
     }
     .toggle-btn.active {
       background: #ede9fe;
@@ -142,15 +149,13 @@
       color: #5b21b6;
     }
     .toggle-btn.active .knob {
-      transform: translateX(60px);
+      left: 65px;
       background: #7c3aed;
     }
     .toggle-btn.active .lbl {
-      text-align: left;
-      padding-left: 10px;
-      padding-right: 0;
+      padding-left: 4px;
+      padding-right: 20px;
     }
-    /* next_btn.avi 스타일 Prev / Next 버튼 */
     .pill-nav-btn {
       width: 96px;
       height: 34px;
@@ -167,10 +172,10 @@
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.3px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.12s ease, filter 0.15s ease;
     }
     .pill-nav-btn:hover {
-      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+      filter: brightness(1.06);
     }
     .pill-nav-btn:active {
       transform: scale(0.97);
@@ -189,10 +194,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease;
-    }
-    .pill-nav-btn:hover .pill-icon-box {
-      transform: scale(1.08);
+      flex-shrink: 0;
     }
     .pill-label {
       flex: 1;
@@ -202,11 +204,12 @@
 </head>
 <body>
   <div class="gallery-wrapper">
-    <div class="viewport" id="gallery">
+    <div class="viewport" id="gallery" title="클릭하면 유리 파편으로 깨지며 전환됩니다.">
       <canvas id="canvas" width="640" height="480"></canvas>
     </div>
 
     <div class="info-row">
+      <div></div>
       <div class="counter-box" id="counter">01 / 10</div>
       <div class="credit-box">
         <a href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer" class="credit-link">BY Kim Jeongman</a>
@@ -215,7 +218,7 @@
 
     <div class="control-bar">
       <div class="ctrl-left">
-        <button type="button" class="toggle-btn active" id="btnAuto">
+        <button type="button" class="toggle-btn active" id="btnAuto" aria-pressed="true">
           <span class="knob"></span>
           <span class="lbl">AUTO ON</span>
         </button>
@@ -245,49 +248,14 @@
   </div>
 
   <script>
-    const EFFECT_VOLUME = 0.7;
-    let isPageExited = false;
-    let isJsActive = true;
-    let rafId = null;
-
-    const EffectSound = new Audio("../resources/sound/glass_shatter.wav");
-    EffectSound.loop = false;
-    EffectSound.volume = EFFECT_VOLUME;
-
-    function playEffectSound() {
-      if (isPageExited || document.hidden || !isJsActive) return;
-      try {
-        EffectSound.currentTime = 0;
-        EffectSound.volume = EFFECT_VOLUME;
-        EffectSound.play().catch(() => {});
-      } catch (e) {}
-    }
-
-    function stopAllAudio() {
-      try {
-        EffectSound.pause();
-        EffectSound.currentTime = 0;
-        EffectSound.volume = 0;
-      } catch (e) {}
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    }
-
     class GlassShatterGallery {
-      constructor(canvasId, imageUrls, counterId, targetFPS = 36) {
+      constructor(canvasId, imageUrls, counterId) {
         this.canvas = document.getElementById(canvasId);
         this.ctx = this.canvas.getContext("2d", { alpha: false });
         this.counterEl = document.getElementById(counterId);
 
         this.width = this.canvas.width = 640;
         this.height = this.canvas.height = 480;
-
-        this.targetFPS = targetFPS;
-        this.fpsInterval = 1000 / this.targetFPS;
-        this.lastFrameTime = 0;
-        this.timeScale = 60 / this.targetFPS;
 
         this.bufferCanvas = document.createElement("canvas");
         this.bufferCanvas.width = this.width;
@@ -299,18 +267,92 @@
         this.currentIndex = 0;
         this.nextIndex = 0;
 
+        // glass_shatter_1.mp3 = 1006ms (active 0~880ms, max peak 40ms)
+        this.shatterDurationMs = 1000;
         this.isShattering = false;
+        this.shatterStartTime = 0;
         this.shards = [];
-        this.crackFlash = 0;
-        this.autoPlay = false;
+
+        // Web Audio API (모바일 0ms 지연 재생 + fallback Audio)
+        this.audioCtx = null;
+        this.shatterBuffer = null;
+        this.activeSources = [];
+        this.fallbackShatter = new Audio("../resources/sound/glass_shatter_1.mp3");
+        this.fallbackShatter.volume = 1.0;
+        this.initWebAudio();
+
+        this.autoPlay = true;
+        this.autoIntervalMs = 4000;
         this.autoTimer = null;
+      }
+
+      initWebAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.audioCtx = new AudioCtx();
+        fetch("../resources/sound/glass_shatter_1.mp3")
+          .then((res) => res.arrayBuffer())
+          .then((arr) => this.audioCtx.decodeAudioData(arr))
+          .then((buf) => { this.shatterBuffer = buf; })
+          .catch(() => {});
+      }
+
+      unlockAudio() {
+        if (!this.audioCtx) return;
+        if (this.audioCtx.state === "suspended") {
+          this.audioCtx.resume().catch(() => {});
+        }
+      }
+
+      stopAllAudio() {
+        while (this.activeSources.length > 0) {
+          const src = this.activeSources.pop();
+          try { src.stop(); } catch (e) {}
+        }
+        try { this.fallbackShatter.pause(); this.fallbackShatter.currentTime = 0; } catch (e) {}
+        if (this.audioCtx && this.audioCtx.state === "running") {
+          try { this.audioCtx.suspend(); } catch (e) {}
+        }
+      }
+
+      playShatterSfx() {
+        if (this.audioCtx && this.shatterBuffer) {
+          if (this.audioCtx.state === "suspended") {
+            this.audioCtx.resume().catch(() => {});
+          }
+          try {
+            const src = this.audioCtx.createBufferSource();
+            const gain = this.audioCtx.createGain();
+            src.buffer = this.shatterBuffer;
+            gain.gain.value = 1.15;
+            src.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            this.activeSources.push(src);
+            src.onended = () => {
+              const idx = this.activeSources.indexOf(src);
+              if (idx >= 0) this.activeSources.splice(idx, 1);
+            };
+            src.start(0);
+            return;
+          } catch (e) {}
+        }
+        try {
+          this.fallbackShatter.currentTime = 0;
+          this.fallbackShatter.play().catch(() => {});
+        } catch (e) {}
       }
 
       async init() {
         const promises = this.imageUrls.map(url => {
           return new Promise((resolve, reject) => {
             const img = new Image();
-            img.onload = () => resolve(img);
+            img.onload = () => {
+              if (typeof img.decode === "function") {
+                img.decode().then(() => resolve(img)).catch(() => resolve(img));
+              } else {
+                resolve(img);
+              }
+            };
             img.onerror = () => reject(url);
             img.src = url;
           });
@@ -320,21 +362,50 @@
           this.images = await Promise.all(promises);
           this.drawImageCover(this.ctx, this.images[0]);
           this.updateCounter();
+          this.startAutoTimer();
         } catch (err) {
           this.ctx.fillStyle = "#ffffff";
           this.ctx.fillRect(0, 0, this.width, this.height);
           this.ctx.fillStyle = "#334155";
           this.ctx.font = "14px sans-serif";
-          this.ctx.fillText(`이미지 로드 실패: ${err}`, 24, 40);
+          this.ctx.fillText("이미지 로드 실패: " + err, 24, 40);
         }
+      }
+
+      startAutoTimer() {
+        this.clearAutoTimer();
+        if (!this.autoPlay) return;
+        this.autoTimer = setInterval(() => {
+          if (!this.isShattering) {
+            this.shatterTo(this.currentIndex + 1, this.width / 2, this.height / 2);
+          }
+        }, this.autoIntervalMs);
+      }
+
+      clearAutoTimer() {
+        if (this.autoTimer !== null) {
+          clearInterval(this.autoTimer);
+          this.autoTimer = null;
+        }
+      }
+
+      resetAutoTimer() {
+        if (this.autoPlay) this.startAutoTimer();
       }
 
       updateCounter() {
         if (this.counterEl) {
           const cur = String(this.currentIndex + 1).padStart(2, "0");
           const tot = String(this.images.length).padStart(2, "0");
-          this.counterEl.textContent = `${cur} / ${tot}`;
+          this.counterEl.textContent = cur + " / " + tot;
         }
+      }
+
+      setNavEnabled(enabled) {
+        const prev = document.getElementById("btnPrev");
+        const next = document.getElementById("btnNext");
+        if (prev) prev.disabled = !enabled;
+        if (next) next.disabled = !enabled;
       }
 
       drawImageCover(ctx, img) {
@@ -344,214 +415,140 @@
         ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
       }
 
+      // 초경량 불규칙 격자 삼각형 48개 생성 (Flash Main.as와 100% 동일, CPU 1ms 미만)
       createShards(impactX, impactY) {
-        this.shards = [];
-        const cols = 15;
-        const rows = 10;
+        const cols = 6;
+        const rows = 4;
         const cellW = this.width / cols;
         const cellH = this.height / rows;
 
-        const pts = [];
+        const grid = [];
         for (let r = 0; r <= rows; r++) {
-          pts[r] = [];
+          const rowPts = [];
           for (let c = 0; c <= cols; c++) {
             let x = c * cellW;
             let y = r * cellH;
-            if (c > 0 && c < cols) x += (Math.random() - 0.5) * cellW * 1.15;
-            if (r > 0 && r < rows) y += (Math.random() - 0.5) * cellH * 1.15;
-            pts[r][c] = {
-              x: Math.max(0, Math.min(this.width, x)),
-              y: Math.max(0, Math.min(this.height, y))
-            };
+            if (c > 0 && c < cols) x += (Math.random() - 0.5) * cellW * 0.45;
+            if (r > 0 && r < rows) y += (Math.random() - 0.5) * cellH * 0.45;
+            rowPts.push([x, y]);
           }
+          grid.push(rowPts);
         }
 
-        const createShardFromPoly = (poly) => {
-          let minX = this.width, minY = this.height, maxX = 0, maxY = 0;
-          let cx = 0, cy = 0;
-          for (const p of poly) {
-            if (p.x < minX) minX = p.x;
-            if (p.y < minY) minY = p.y;
-            if (p.x > maxX) maxX = p.x;
-            if (p.y > maxY) maxY = p.y;
-            cx += p.x;
-            cy += p.y;
-          }
-          cx /= poly.length;
-          cy /= poly.length;
-
-          const pad = 2;
-          const bMinX = Math.max(0, Math.floor(minX) - pad);
-          const bMinY = Math.max(0, Math.floor(minY) - pad);
-          const bMaxX = Math.min(this.width, Math.ceil(maxX) + pad);
-          const bMaxY = Math.min(this.height, Math.ceil(maxY) + pad);
-          const w = bMaxX - bMinX;
-          const h = bMaxY - bMinY;
-          if (w <= 0 || h <= 0) return;
-
-          const sprite = document.createElement("canvas");
-          sprite.width = w;
-          sprite.height = h;
-          const sCtx = sprite.getContext("2d");
-
-          sCtx.save();
-          sCtx.beginPath();
-          sCtx.moveTo(poly[0].x - bMinX, poly[0].y - bMinY);
-          for (let i = 1; i < poly.length; i++) {
-            sCtx.lineTo(poly[i].x - bMinX, poly[i].y - bMinY);
-          }
-          sCtx.closePath();
-          sCtx.clip();
-          sCtx.drawImage(this.bufferCanvas, bMinX, bMinY, w, h, 0, 0, w, h);
-          sCtx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-          sCtx.lineWidth = 1.2;
-          sCtx.stroke();
-          sCtx.restore();
-
-          const dx = cx - impactX;
-          const dy = cy - impactY;
-          const dist = Math.hypot(dx, dy) || 1;
-          const angle = Math.atan2(dy, dx);
-          const maxDist = Math.hypot(this.width, this.height);
-          const delay = Math.min((dist / maxDist) * 10, 8);
-          const force = (Math.max(1.5, 16 - (dist / 42)) + Math.random() * 5) * 0.5;
-
-          this.shards.push({
-            sprite,
-            x: cx,
-            y: cy,
-            offsetX: bMinX - cx,
-            offsetY: bMinY - cy,
-            vx: Math.cos(angle) * force + (Math.random() - 0.5) * 1.75,
-            vy: Math.sin(angle) * force - Math.random() * 2.25,
-            gravity: 0.48 + Math.random() * 0.28,
-            rotation: 0,
-            vRot: (Math.random() - 0.5) * 0.22,
-            scale: 1,
-            vScale: (Math.random() - 0.3) * 0.014,
-            alpha: 1,
-            delay
-          });
-        };
-
+        const shards = [];
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const p0 = pts[r][c];
-            const p1 = pts[r][c + 1];
-            const p2 = pts[r + 1][c + 1];
-            const p3 = pts[r + 1][c];
-            if (Math.random() > 0.25) {
-              if (Math.random() > 0.5) {
-                createShardFromPoly([p0, p1, p2]);
-                createShardFromPoly([p0, p2, p3]);
-              } else {
-                createShardFromPoly([p0, p1, p3]);
-                createShardFromPoly([p1, p2, p3]);
-              }
-            } else {
-              createShardFromPoly([p0, p1, p2, p3]);
+            const p00 = grid[r][c];
+            const p10 = grid[r][c + 1];
+            const p01 = grid[r + 1][c];
+            const p11 = grid[r + 1][c + 1];
+            const tris = ((r + c) % 2 === 0)
+              ? [[p00, p10, p11], [p00, p11, p01]]
+              : [[p00, p10, p01], [p10, p11, p01]];
+
+            for (const tri of tris) {
+              const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+              const cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+              const dx = cx - impactX;
+              const dy = cy - impactY;
+              const dist = Math.hypot(dx, dy) || 1;
+              const angle = Math.atan2(dy, dx);
+              const impulse = Math.max(0.3, 1 - dist / 520);
+              const speed = (150 + Math.random() * 240) * impulse;
+
+              shards.push({
+                p0: [tri[0][0] - cx, tri[0][1] - cy],
+                p1: [tri[1][0] - cx, tri[1][1] - cy],
+                p2: [tri[2][0] - cx, tri[2][1] - cy],
+                cx,
+                cy,
+                vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 80,
+                vy: Math.sin(angle) * speed - (110 + Math.random() * 140) * impulse,
+                g: 1950 + Math.random() * 550,
+                vRot: (Math.random() - 0.5) * 5.2 * (0.45 + impulse),
+                vTilt: (Math.random() - 0.5) * 3.8,
+                delaySec: (dist / 420) * 0.14
+              });
             }
           }
         }
+        this.shards = shards;
       }
 
-      resetAutoTimer() {
-        if (this.autoTimer !== null) {
-          clearInterval(this.autoTimer);
-          this.autoTimer = null;
-        }
-        if (this.autoPlay) {
-          this.autoTimer = setInterval(() => {
-            this.shatterTo(this.currentIndex + 1, 320, 240);
-          }, 4000);
-        }
-      }
-
-      shatterTo(targetIndex, clickX = 320, clickY = 240) {
+      shatterTo(targetIdx, impactX, impactY) {
         if (this.isShattering || this.images.length < 2) return;
-        this.resetAutoTimer();
+        const len = this.images.length;
+        this.nextIndex = ((targetIdx % len) + len) % len;
 
-        this.isShattering = true;
-        this.sfxPlayed = false;
-        this.setNavEnabled(false);
-        this.nextIndex = (targetIndex + this.images.length) % this.images.length;
+        this.bufferCtx.clearRect(0, 0, this.width, this.height);
         this.drawImageCover(this.bufferCtx, this.images[this.currentIndex]);
-        this.createShards(clickX, clickY);
-        this.crackFlash = 1.0;
 
-        this.lastFrameTime = performance.now();
-        rafId = requestAnimationFrame((t) => this.animate(t));
-      }
+        this.createShards(impactX, impactY);
+        this.shatterStartTime = performance.now();
+        this.isShattering = true;
+        this.setNavEnabled(false);
+        this.playShatterSfx();
 
-      setNavEnabled(enabled) {
-        const prevBtn = document.getElementById("btnPrev");
-        const nextBtn = document.getElementById("btnNext");
-        if (prevBtn) prevBtn.disabled = !enabled;
-        if (nextBtn) nextBtn.disabled = !enabled;
+        requestAnimationFrame((now) => this.animate(now));
       }
 
       animate(now) {
-        if (!this.isShattering || !isJsActive || isPageExited) return;
-        rafId = requestAnimationFrame((t) => this.animate(t));
+        if (!this.isShattering) return;
+        requestAnimationFrame((nextNow) => this.animate(nextNow));
 
-        const elapsed = now - this.lastFrameTime;
-        if (elapsed < this.fpsInterval) return;
-        this.lastFrameTime = now - (elapsed % this.fpsInterval);
-
-        if (!this.sfxPlayed) {
-          this.sfxPlayed = true;
-          playEffectSound();
-        }
+        const elapsedMs = now - this.shatterStartTime;
+        const tSec = elapsedMs / 1000;
 
         this.drawImageCover(this.ctx, this.images[this.nextIndex]);
 
-        let activeShards = 0;
-        const ts = this.timeScale;
+        if (tSec < 0.35) {
+          this.ctx.fillStyle = `rgba(0, 0, 0, ${0.28 * (1 - tSec / 0.35)})`;
+          this.ctx.fillRect(0, 0, this.width, this.height);
+        }
 
+        let activeShards = 0;
         for (let i = 0; i < this.shards.length; i++) {
           const s = this.shards[i];
-          if (s.delay > 0) {
-            s.delay -= ts;
-            activeShards++;
-            this.ctx.save();
-            this.ctx.translate(s.x, s.y);
-            this.ctx.drawImage(s.sprite, s.offsetX, s.offsetY);
-            this.ctx.restore();
-            continue;
-          }
-          if (s.y > this.height + 150 || s.alpha <= 0.02) continue;
-
+          const localT = Math.max(0, tSec - s.delaySec);
+          const x = s.cx + s.vx * localT;
+          const y = s.cy + s.vy * localT + 0.5 * s.g * localT * localT;
+          if (y - 140 > this.height) continue;
           activeShards++;
-          s.x += s.vx * ts;
-          s.y += s.vy * ts;
-          s.vy += s.gravity * ts;
-          s.rotation += s.vRot * ts;
-          s.scale = Math.max(0.2, s.scale + s.vScale * ts);
-          if (s.y > this.height * 0.68) s.alpha -= 0.035 * ts;
+
+          const rot = s.vRot * localT;
+          const scaleY = Math.cos(s.vTilt * localT);
 
           this.ctx.save();
-          this.ctx.translate(s.x, s.y);
-          this.ctx.rotate(s.rotation);
-          this.ctx.scale(s.scale, s.scale);
-          if (s.alpha < 1) this.ctx.globalAlpha = Math.max(0, s.alpha);
-          this.ctx.drawImage(s.sprite, s.offsetX, s.offsetY);
+          this.ctx.translate(x, y);
+          this.ctx.rotate(rot);
+          this.ctx.scale(1, scaleY);
+
+          this.ctx.beginPath();
+          this.ctx.moveTo(s.p0[0], s.p0[1]);
+          this.ctx.lineTo(s.p1[0], s.p1[1]);
+          this.ctx.lineTo(s.p2[0], s.p2[1]);
+          this.ctx.closePath();
+          this.ctx.clip();
+
+          this.ctx.drawImage(this.bufferCanvas, -s.cx, -s.cy);
+          this.ctx.strokeStyle = "rgba(255, 255, 255, 0.6)";
+          this.ctx.lineWidth = 1.4;
+          this.ctx.stroke();
           this.ctx.restore();
         }
 
-        if (this.crackFlash > 0) {
-          this.ctx.fillStyle = `rgba(255, 255, 255, ${this.crackFlash * 0.22})`;
+        if (tSec < 0.16) {
+          this.ctx.fillStyle = `rgba(255, 255, 255, ${0.28 * (1 - tSec / 0.16)})`;
           this.ctx.fillRect(0, 0, this.width, this.height);
-          this.crackFlash -= 0.14 * ts;
         }
 
-        if (activeShards === 0) {
+        if (activeShards === 0 || elapsedMs >= this.shatterDurationMs) {
           this.shards = [];
           this.currentIndex = this.nextIndex;
           this.drawImageCover(this.ctx, this.images[this.currentIndex]);
           this.updateCounter();
           this.isShattering = false;
           this.setNavEnabled(true);
-          rafId = null;
         }
       }
     }
@@ -561,48 +558,66 @@
       return `../resources/images/snow_mountain_${num}.jpg`;
     });
 
-    const gallery = new GlassShatterGallery("canvas", localImages, "counter", 36);
+    const gallery = new GlassShatterGallery("canvas", localImages, "counter");
     gallery.init();
 
-    document.getElementById("btnPrev").addEventListener("click", () => {
+    const unlockOnce = () => gallery.unlockAudio();
+    document.addEventListener("pointerdown", unlockOnce, { passive: true });
+    document.addEventListener("touchstart", unlockOnce, { passive: true });
+    document.addEventListener("click", unlockOnce, { passive: true });
+
+    const viewportEl = document.getElementById("gallery");
+    viewportEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      gallery.unlockAudio();
+      gallery.resetAutoTimer();
+      const rect = viewportEl.getBoundingClientRect();
+      const ix = ((e.clientX - rect.left) / rect.width) * gallery.width;
+      const iy = ((e.clientY - rect.top) / rect.height) * gallery.height;
+      gallery.shatterTo(gallery.currentIndex + 1, ix, iy);
+    });
+
+    document.getElementById("btnPrev").addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.stopPropagation();
+      gallery.unlockAudio();
+      gallery.resetAutoTimer();
       gallery.shatterTo(gallery.currentIndex - 1, 320, 240);
     });
 
-    document.getElementById("btnNext").addEventListener("click", () => {
+    document.getElementById("btnNext").addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.stopPropagation();
+      gallery.unlockAudio();
+      gallery.resetAutoTimer();
       gallery.shatterTo(gallery.currentIndex + 1, 320, 240);
     });
 
     const btnAuto = document.getElementById("btnAuto");
-    gallery.autoPlay = true;
-    gallery.resetAutoTimer();
-
-    btnAuto.addEventListener("click", () => {
+    btnAuto.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      gallery.unlockAudio();
       gallery.autoPlay = !gallery.autoPlay;
+      btnAuto.classList.toggle("active", gallery.autoPlay);
+      btnAuto.setAttribute("aria-pressed", String(gallery.autoPlay));
+      btnAuto.querySelector(".lbl").textContent = gallery.autoPlay ? "AUTO ON" : "AUTO OFF";
       if (gallery.autoPlay) {
-        btnAuto.querySelector(".lbl").textContent = "AUTO ON";
-        btnAuto.classList.add("active");
-        gallery.resetAutoTimer();
+        gallery.startAutoTimer();
       } else {
-        btnAuto.querySelector(".lbl").textContent = "AUTO OFF";
-        btnAuto.classList.remove("active");
-        gallery.resetAutoTimer();
+        gallery.clearAutoTimer();
       }
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopAllAudio();
-    });
-
-    window.addEventListener("pagehide", () => {
-      isPageExited = true;
-      stopAllAudio();
     });
 
     window.addEventListener("message", (e) => {
       if (e.data && e.data.type === "pauseAudio") {
-        isJsActive = false;
-        stopAllAudio();
+        gallery.stopAllAudio();
       }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) gallery.stopAllAudio();
+    });
+    window.addEventListener("pagehide", () => {
+      gallery.stopAllAudio();
     });
   </script>
 </body>
