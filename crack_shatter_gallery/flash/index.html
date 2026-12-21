@@ -128,7 +128,7 @@
       player.style.width = "640px";
       player.style.height = "560px";
       document.getElementById("player-mount").appendChild(player);
-      player.load("crack_shatter_gallery_2026_12_21.swf?v=20261221");
+      player.load("crack_shatter_gallery_2026_12_21.swf?v=20261221b");
     });
 
     function stopRuffle() {
@@ -136,6 +136,9 @@
         try { player.pause(); } catch (e) {}
       }
     }
+    window.addEventListener("message", function(e) {
+      if (e.data && e.data.type === "pauseAudio") stopRuffle();
+    });
     document.addEventListener("visibilitychange", function() {
       if (document.hidden) stopRuffle();
     });
