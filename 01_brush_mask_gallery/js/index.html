@@ -13,6 +13,9 @@
     canvas {
       touch-action: manipulation;
     }
+    #galleryCanvas {
+      cursor: pointer;
+    }
     body {
       margin: 0;
       padding: 0; overflow: hidden;
@@ -656,7 +659,13 @@
         resetAutoTimer();
       }
 
-      // 이벤트 바인딩 (모바일 pointerdown 즉각 반응)
+      // 이벤트 바인딩 (모바일 pointerdown 즉각 반응 + 사진 클릭 시 다음 장면 전환)
+      canvas.addEventListener("pointerdown", function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        unlockWebAudio();
+        goToSlide(currentIdx + 1);
+      });
+
       autoBtn.addEventListener("pointerdown", function (e) {
         if (e.button !== undefined && e.button !== 0) return;
         unlockWebAudio();
