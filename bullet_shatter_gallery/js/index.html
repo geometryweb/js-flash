@@ -20,7 +20,7 @@
       width: 680px;
       max-width: 100%;
       margin: 0 auto;
-      padding: 20px 20px 8px;
+      padding: 20px 20px 14px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 14px;
@@ -42,50 +42,96 @@
       width: 100%;
       height: 100%;
     }
+    .status-row {
+      width: 640px;
+      max-width: 100%;
+      height: 36px;
+      margin-top: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .counter-pill {
+      padding: 4px 16px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+    }
+    .status-row .credit-link {
+      position: absolute;
+      right: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      text-decoration: none;
+    }
+    .status-row .credit-link:hover {
+      color: #7c3aed;
+      text-decoration: underline;
+    }
     .control-bar {
       width: 640px;
       max-width: 100%;
-      height: 42px;
-      padding-top: 8px;
+      height: 52px;
+      margin-top: 6px;
+      padding: 0 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
     .left-group {
+      width: 140px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      width: 185px;
     }
     .auto-btn {
-      width: 84px;
-      height: 28px;
-      border-radius: 14px;
+      width: 92px;
+      height: 32px;
+      padding: 0 4px;
+      border-radius: 16px;
       border: 1px solid #c4b5fd;
       background: #ede9fe;
       color: #5b21b6;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.3px;
       cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      transition: background 0.15s ease, color 0.15s ease;
+      justify-content: space-between;
+      position: relative;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .auto-btn.active {
+    .auto-btn .auto-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+    .auto-btn .auto-label {
+      flex: 1;
+      text-align: center;
+      text-transform: lowercase;
+    }
+    .auto-btn.active .auto-thumb {
       background: #7c3aed;
-      border-color: #6d28d9;
-      color: #ffffff;
+      order: 2;
     }
-    .counter-text {
-      font-size: 13px;
-      font-weight: 700;
-      color: #334155;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.5px;
+    .auto-btn.active .auto-label {
+      order: 1;
+      color: #5b21b6;
     }
     .center-group {
       display: flex;
@@ -95,7 +141,7 @@
     .nav-btn {
       width: 96px;
       height: 34px;
-      padding: 0 10px;
+      padding: 0 6px;
       border: none;
       border-radius: 17px;
       background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
@@ -122,7 +168,7 @@
     .nav-icon-box {
       width: 26px;
       height: 26px;
-      border-radius: 9px;
+      border-radius: 50%;
       background: #ffffff;
       display: inline-flex;
       align-items: center;
@@ -134,21 +180,7 @@
       text-align: center;
     }
     .right-group {
-      width: 185px;
-      padding-right: 14px;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-    }
-    .credit-link {
-      font-size: 12px;
-      font-weight: 600;
-      color: #64748b;
-      text-decoration: none;
-    }
-    .credit-link:hover {
-      color: #7c3aed;
-      text-decoration: underline;
+      width: 140px;
     }
   </style>
 </head>
@@ -157,28 +189,32 @@
     <div class="viewport" id="viewport" title="클릭하면 다음 사진으로 전환됩니다.">
       <canvas id="canvas" width="640" height="480"></canvas>
     </div>
+    <div class="status-row">
+      <span class="counter-pill" id="counter">01 / 10</span>
+      <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">BY Kim Jeongman</a>
+    </div>
     <div class="control-bar">
       <div class="left-group">
-        <button type="button" class="auto-btn" id="autoBtn">AUTO OFF</button>
-        <span class="counter-text" id="counter">01 / 10</span>
+        <button type="button" class="auto-btn" id="autoBtn">
+          <span class="auto-thumb"></span>
+          <span class="auto-label" id="autoLabel">auto off</span>
+        </button>
       </div>
       <div class="center-group">
         <button type="button" class="nav-btn" id="prevBtn" aria-label="이전 사진">
           <span class="nav-icon-box">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
           </span>
           <span class="nav-label">PREV</span>
         </button>
         <button type="button" class="nav-btn" id="nextBtn" aria-label="다음 사진">
           <span class="nav-label">NEXT</span>
           <span class="nav-icon-box">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </span>
         </button>
       </div>
-      <div class="right-group">
-        <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">BY Kim Jeongman</a>
-      </div>
+      <div class="right-group"></div>
     </div>
   </div>
 
@@ -854,7 +890,8 @@
         if (e.button !== undefined && e.button !== 0) return;
         e.stopPropagation();
         autoPlay = !autoPlay;
-        autoBtn.textContent = autoPlay ? "AUTO ON" : "AUTO OFF";
+        const lbl = document.getElementById("autoLabel");
+        if (lbl) lbl.textContent = autoPlay ? "auto on" : "auto off";
         autoBtn.classList.toggle("active", autoPlay);
         resetAutoTimer();
       });
