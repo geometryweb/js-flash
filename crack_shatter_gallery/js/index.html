@@ -797,7 +797,9 @@
         this.holdFrames = 0;
         this.state = 'CRACKING';
         this.setNavEnabled(false);
-        this.lastFrameTime = performance.now();
+        this.crackStartTime = performance.now();
+        this.crackDurationMs = 950;
+        this.lastFrameTime = this.crackStartTime;
         this.playCrackSfx();
 
         requestAnimationFrame((now) => this.animate(now));
@@ -819,7 +821,7 @@
         this.lastFrameTime = now - (elapsed % this.fpsInterval);
 
         if (this.state === 'CRACKING') {
-          this.crackProgress += 0.085 * this.timeScale;
+          this.crackProgress = Math.min(1.0, (now - this.crackStartTime) / this.crackDurationMs);
 
           this.ctx.save();
           if (this.crackProgress < 1.0) {
@@ -827,7 +829,7 @@
             this.ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
           }
           this.ctx.drawImage(this.bufferCanvas, 0, 0);
-          this.renderCracks(Math.min(1.0, this.crackProgress));
+          this.renderCracks(this.crackProgress);
           this.ctx.restore();
 
           // 균열이 진행되는 동안 파편을 미리 계산/생성해 두어, 깨지는 순간 멈칫함(0ms 지연) 제거
@@ -837,17 +839,14 @@
           }
 
           if (this.crackProgress >= 1.0) {
-            this.holdFrames++;
-            if (this.holdFrames >= Math.ceil(3 / this.timeScale)) {
-              if (!this.shardsReady) {
-                this.generateShards();
-                this.shardsReady = true;
-              }
-              this.crackFlash = 1.0;
-              this.frame = 0;
-              this.state = 'SHATTERING';
-              this.playShatterSfx();
+            if (!this.shardsReady) {
+              this.generateShards();
+              this.shardsReady = true;
             }
+            this.crackFlash = 1.0;
+            this.frame = 0;
+            this.state = 'SHATTERING';
+            this.playShatterSfx();
           }
           return;
         }
