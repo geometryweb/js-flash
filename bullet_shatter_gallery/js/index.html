@@ -195,9 +195,9 @@
     </div>
     <div class="control-bar">
       <div class="left-group">
-        <button type="button" class="auto-btn" id="autoBtn">
+        <button type="button" class="auto-btn active" id="autoBtn">
           <span class="auto-thumb"></span>
-          <span class="auto-label" id="autoLabel">auto off</span>
+          <span class="auto-label" id="autoLabel">auto on</span>
         </button>
       </div>
       <div class="center-group">
@@ -253,7 +253,7 @@
       let crackVertices = [];
       let shards = [];
 
-      let autoPlay = false;
+      let autoPlay = true;
       let autoTimer = null;
       const AUTO_INTERVAL_MS = 4500;
 
@@ -860,6 +860,7 @@
           drawImageCover(ctx, images[0]);
           updateCounter();
           preloadSounds();
+          resetAutoTimer();
         } catch (err) {
           ctx.fillStyle = "#0f172a";
           ctx.fillRect(0, 0, WIDTH, HEIGHT);
