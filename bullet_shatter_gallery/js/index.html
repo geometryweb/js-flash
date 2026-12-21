@@ -255,7 +255,7 @@
 
       let autoPlay = true;
       let autoTimer = null;
-      const AUTO_INTERVAL_MS = 4500;
+      const AUTO_INTERVAL_MS = 2000;
 
       // Timeline durations (ms) - absolute time based, synced to 3 sound effects
       const BULLET_MS = 420;
@@ -359,11 +359,11 @@
 
       function resetAutoTimer() {
         if (autoTimer) {
-          clearInterval(autoTimer);
+          clearTimeout(autoTimer);
           autoTimer = null;
         }
         if (autoPlay) {
-          autoTimer = setInterval(() => {
+          autoTimer = setTimeout(() => {
             if (state === "IDLE") {
               triggerTransition(1, false);
             }
@@ -833,6 +833,7 @@
             setButtonsDisabled(false);
             state = "IDLE";
             rafId = null;
+            resetAutoTimer();
             return;
           }
           rafId = requestAnimationFrame(animate);
