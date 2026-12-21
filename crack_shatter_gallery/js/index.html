@@ -366,12 +366,14 @@
         this.crackFlash = 0;
         this.frame = 0;
 
-        // 효과음 2단계 (배경음 없음)
-        this.crackSfx = new Audio('../resources/sound/ice_cracking.mp3');
-        this.crackSfx.volume = 0.85;
-        this.shatterSfx = new Audio('../resources/sound/glass_shatter_1.mp3');
-        this.shatterSfx.volume = 0.85;
+        // 효과음 2단계: Web Audio API (모바일 재생 지연/싱크 어긋남 방지)
+        this.audioCtx = null;
+        this.crackBuffer = null;
+        this.shatterBuffer = null;
+        this.activeSources = [];
+        this.sfxVolume = 0.85;
         this.audioUnlocked = false;
+        this.initWebAudio();
 
         // 자동 재생
         this.autoPlay = true;
@@ -379,27 +381,72 @@
         this.autoTimer = null;
       }
 
+      initWebAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.audioCtx = new AudioCtx();
+        this.loadAudioBuffer('../resources/sound/ice_cracking.mp3', (buf) => {
+          this.crackBuffer = buf;
+        });
+        this.loadAudioBuffer('../resources/sound/glass_shatter_1.mp3', (buf) => {
+          this.shatterBuffer = buf;
+        });
+      }
+
+      loadAudioBuffer(url, onLoaded) {
+        if (!this.audioCtx) return;
+        fetch(url)
+          .then((res) => res.arrayBuffer())
+          .then((arr) => this.audioCtx.decodeAudioData(arr))
+          .then((buf) => { onLoaded(buf); })
+          .catch(() => {});
+      }
+
       unlockAudio() {
+        if (!this.audioCtx) return;
+        if (this.audioCtx.state === 'suspended') {
+          this.audioCtx.resume().catch(() => {});
+        }
         this.audioUnlocked = true;
       }
 
       stopAllAudio() {
-        try { this.crackSfx.pause(); this.crackSfx.currentTime = 0; } catch (e) {}
-        try { this.shatterSfx.pause(); this.shatterSfx.currentTime = 0; } catch (e) {}
+        while (this.activeSources.length > 0) {
+          const src = this.activeSources.pop();
+          try { src.stop(); } catch (e) {}
+        }
+        if (this.audioCtx && this.audioCtx.state === 'running') {
+          try { this.audioCtx.suspend(); } catch (e) {}
+        }
+      }
+
+      playBuffer(buffer) {
+        if (!this.audioCtx || !buffer) return;
+        if (this.audioCtx.state === 'suspended') {
+          this.audioCtx.resume().catch(() => {});
+        }
+        try {
+          const src = this.audioCtx.createBufferSource();
+          const gain = this.audioCtx.createGain();
+          src.buffer = buffer;
+          gain.gain.value = this.sfxVolume;
+          src.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          this.activeSources.push(src);
+          src.onended = () => {
+            const idx = this.activeSources.indexOf(src);
+            if (idx >= 0) this.activeSources.splice(idx, 1);
+          };
+          src.start(0);
+        } catch (e) {}
       }
 
       playCrackSfx() {
-        try {
-          this.crackSfx.currentTime = 0;
-          this.crackSfx.play().catch(() => {});
-        } catch (e) {}
+        this.playBuffer(this.crackBuffer);
       }
 
       playShatterSfx() {
-        try {
-          this.shatterSfx.currentTime = 0;
-          this.shatterSfx.play().catch(() => {});
-        } catch (e) {}
+        this.playBuffer(this.shatterBuffer);
       }
 
       async init() {
@@ -850,7 +897,9 @@
     gallery.init();
 
     const unlockOnce = () => gallery.unlockAudio();
-    document.addEventListener('pointerdown', unlockOnce, { once: true });
+    document.addEventListener('pointerdown', unlockOnce, { passive: true });
+    document.addEventListener('touchstart', unlockOnce, { passive: true });
+    document.addEventListener('click', unlockOnce, { passive: true });
 
     document.getElementById('viewport').addEventListener('click', () => {
       gallery.unlockAudio();
