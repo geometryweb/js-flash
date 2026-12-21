@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bullet Shatter Gallery - JavaScript</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+    }
+    .gallery-card {
+      width: 680px;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+    }
+    .viewport {
+      position: relative;
+      width: 640px;
+      max-width: 100%;
+      height: 480px;
+      background: #0f172a;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .control-bar {
+      width: 640px;
+      max-width: 100%;
+      height: 80px;
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .left-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 185px;
+    }
+    .auto-btn {
+      width: 84px;
+      height: 28px;
+      border-radius: 14px;
+      border: 1px solid #c4b5fd;
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .auto-btn.active {
+      background: #7c3aed;
+      border-color: #6d28d9;
+      color: #ffffff;
+    }
+    .counter-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+    }
+    .center-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-btn {
+      width: 96px;
+      height: 34px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 17px;
+      background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.28);
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .nav-btn:active {
+      transform: scale(0.97);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .nav-icon-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-label {
+      flex: 1;
+      text-align: center;
+    }
+    .right-group {
+      width: 185px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .credit-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      text-decoration: none;
+    }
+    .credit-link:hover {
+      color: #7c3aed;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-card">
+    <div class="viewport" id="viewport" title="클릭하면 다음 사진으로 전환됩니다.">
+      <canvas id="canvas" width="640" height="480"></canvas>
+    </div>
+    <div class="control-bar">
+      <div class="left-group">
+        <button type="button" class="auto-btn" id="autoBtn">AUTO OFF</button>
+        <span class="counter-text" id="counter">01 / 10</span>
+      </div>
+      <div class="center-group">
+        <button type="button" class="nav-btn" id="prevBtn" aria-label="이전 사진">
+          <span class="nav-icon-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </span>
+          <span class="nav-label">PREV</span>
+        </button>
+        <button type="button" class="nav-btn" id="nextBtn" aria-label="다음 사진">
+          <span class="nav-label">NEXT</span>
+          <span class="nav-icon-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </span>
+        </button>
+      </div>
+      <div class="right-group">
+        <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">BY Kim Jeongman</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const WIDTH = 640;
+      const HEIGHT = 480;
+      const IMAGE_URLS = Array.from({ length: 10 }, (_, i) => {
+        const num = i + 11;
+        return `../resources/images/fruit_${num}_640x480.jpg`;
+      });
+
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const viewport = document.getElementById("viewport");
+      const counterEl = document.getElementById("counter");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const autoBtn = document.getElementById("autoBtn");
+
+      const bufferCanvas = document.createElement("canvas");
+      bufferCanvas.width = WIDTH;
+      bufferCanvas.height = HEIGHT;
+      const bufferCtx = bufferCanvas.getContext("2d");
+
+      const images = [];
+      let currentIndex = 0;
+      let nextIndex = 0;
+      let state = "IDLE"; // IDLE | BULLET | CRACKING | SHATTERING
+      let stageStartTime = 0;
+      let rafId = null;
+
+      let shockwaves = [];
+      let radialCracks = [];
+      let concentricCracks = [];
+      let crackVertices = [];
+      let shards = [];
+
+      let autoPlay = false;
+      let autoTimer = null;
+      const AUTO_INTERVAL_MS = 4500;
+
+      // Timeline durations (ms) - absolute time based
+      const BULLET_MS = 380;
+      const CRACK_MS = 680;
+      const SHATTER_HOLD_MS = 120;
+      const SHATTER_MAX_MS = 1600;
+
+      // Optional Web Audio pause listener for iframe compatibility
+      let audioCtx = null;
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "pauseAudio") {
+          if (audioCtx && audioCtx.state === "running") {
+            audioCtx.suspend().catch(() => {});
+          }
+        }
+      });
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function updateCounter() {
+        counterEl.textContent = `${pad2(currentIndex + 1)} / ${pad2(images.length)}`;
+      }
+
+      function setButtonsDisabled(disabled) {
+        prevBtn.disabled = disabled;
+        nextBtn.disabled = disabled;
+      }
+
+      function drawImageCover(targetCtx, img) {
+        const scale = Math.max(WIDTH / img.width, HEIGHT / img.height);
+        const x = (WIDTH / 2) - (img.width / 2) * scale;
+        const y = (HEIGHT / 2) - (img.height / 2) * scale;
+        targetCtx.drawImage(img, x, y, img.width * scale, img.height * scale);
+      }
+
+      function resetAutoTimer() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+        if (autoPlay) {
+          autoTimer = setInterval(() => {
+            if (state === "IDLE") {
+              triggerTransition(1, false);
+            }
+          }, AUTO_INTERVAL_MS);
+        }
+      }
+
+      function renderBulletScene(t) {
+        const startX = WIDTH * 0.88;
+        const startY = HEIGHT * 1.12;
+        const targetX = WIDTH / 2;
+        const targetY = HEIGHT / 2;
+
+        const easeT = 1 - Math.pow(1 - t, 1.35);
+        const bx = startX + (targetX - startX) * easeT;
+        const by = startY + (targetY - startY) * easeT;
+        const flightAngle = Math.atan2(targetY - startY, targetX - startX);
+        const perspectiveScale = 0.82 * Math.pow(1 - easeT, 1.25) + 0.18;
+
+        // Muzzle flash
+        if (t < 0.25) {
+          const flashAlpha = (1 - t / 0.25) * 0.65;
+          const flashGrad = ctx.createRadialGradient(
+            startX - 24, startY - 24, 2,
+            startX - 24, startY - 24, 95
+          );
+          flashGrad.addColorStop(0, `rgba(255, 250, 220, ${flashAlpha})`);
+          flashGrad.addColorStop(0.4, `rgba(255, 170, 40, ${flashAlpha * 0.45})`);
+          flashGrad.addColorStop(1, "rgba(255, 100, 0, 0)");
+          ctx.fillStyle = flashGrad;
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+
+        // Shockwave rings
+        if (Math.random() < 0.7 && t < 0.92) {
+          shockwaves.push({
+            x: bx,
+            y: by,
+            radius: 10 * perspectiveScale,
+            alpha: 0.45,
+            angle: flightAngle,
+            born: performance.now()
+          });
+        }
+
+        const now = performance.now();
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          const age = (now - sw.born) / 1000;
+          const r = sw.radius + age * 190;
+          const a = sw.alpha - age * 2.6;
+          if (a <= 0) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.translate(sw.x, sw.y);
+          ctx.rotate(sw.angle);
+          ctx.scale(0.45, 1.0);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(235, 245, 255, ${a})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Tracer trail
+        ctx.save();
+        const trailLen = 210 * perspectiveScale;
+        const tailX = bx - Math.cos(flightAngle) * trailLen;
+        const tailY = by - Math.sin(flightAngle) * trailLen;
+
+        const trailGrad = ctx.createLinearGradient(bx, by, tailX, tailY);
+        trailGrad.addColorStop(0, "rgba(255, 245, 190, 0.92)");
+        trailGrad.addColorStop(0.35, "rgba(255, 165, 35, 0.58)");
+        trailGrad.addColorStop(1, "rgba(255, 50, 0, 0)");
+
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(tailX, tailY);
+        ctx.strokeStyle = trailGrad;
+        ctx.lineWidth = 8 * perspectiveScale;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(
+          bx - Math.cos(flightAngle) * (trailLen * 0.45),
+          by - Math.sin(flightAngle) * (trailLen * 0.45)
+        );
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.lineWidth = 2.6 * perspectiveScale;
+        ctx.stroke();
+        ctx.restore();
+
+        // Sleek copper bullet
+        drawRealisticBullet(bx, by, flightAngle, perspectiveScale, t);
+      }
+
+      function drawRealisticBullet(x, y, angle, scale, t) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(scale, scale);
+
+        const bodyLen = 36;
+        const tipLen = 32;
+        const radius = 13;
+        const spinShift = Math.sin(t * 28) * 3;
+
+        ctx.beginPath();
+        ctx.ellipse(-bodyLen, 0, radius * 0.48, radius, 0, 0, Math.PI * 2);
+        const baseGrad = ctx.createRadialGradient(-bodyLen - 2, -3, 1, -bodyLen, 0, radius);
+        baseGrad.addColorStop(0, "#5a3a1e");
+        baseGrad.addColorStop(0.6, "#2b1b0e");
+        baseGrad.addColorStop(1, "#120a04");
+        ctx.fillStyle = baseGrad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-bodyLen, -radius);
+        ctx.lineTo(0, -radius);
+        ctx.quadraticCurveTo(tipLen * 0.65, -radius * 0.85, tipLen, 0);
+        ctx.quadraticCurveTo(tipLen * 0.65, radius * 0.85, 0, radius);
+        ctx.lineTo(-bodyLen, radius);
+        ctx.ellipse(-bodyLen, 0, radius * 0.48, radius, 0, Math.PI * 0.5, Math.PI * 1.5, true);
+        ctx.closePath();
+
+        const metalGrad = ctx.createLinearGradient(0, -radius, 0, radius);
+        metalGrad.addColorStop(0.0, "#6e3512");
+        metalGrad.addColorStop(0.18, "#e89b5a");
+        metalGrad.addColorStop(0.32, "#fff1d6");
+        metalGrad.addColorStop(0.48, "#d47835");
+        metalGrad.addColorStop(0.78, "#7d3b14");
+        metalGrad.addColorStop(1.0, "#2e1204");
+        ctx.fillStyle = metalGrad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(-bodyLen * 0.62, 0, radius * 0.38, radius * 0.99, 0, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.strokeStyle = "rgba(35, 14, 4, 0.75)";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-bodyLen * 0.85, -radius * 0.45 + spinShift * 0.25);
+        ctx.quadraticCurveTo(tipLen * 0.35, -radius * 0.42, tipLen * 0.88, -1.5);
+        ctx.strokeStyle = "rgba(255, 252, 240, 0.88)";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function generateSpiderwebCracks() {
+        const cx = WIDTH / 2;
+        const cy = HEIGHT / 2;
+        radialCracks = [];
+        concentricCracks = [];
+        crackVertices = [[cx, cy]];
+
+        const maxRadius = Math.hypot(cx, cy) * 1.05;
+        const rayCount = 14;
+        const rayPaths = [];
+
+        for (let i = 0; i < rayCount; i++) {
+          const baseAngle = (Math.PI * 2 * i) / rayCount + (Math.random() - 0.5) * 0.2;
+          const length = maxRadius * (0.8 + Math.random() * 0.26);
+          const segments = 6;
+          const pts = [[cx, cy]];
+
+          let curAngle = baseAngle;
+          for (let s = 1; s <= segments; s++) {
+            const dist = (length / segments) * s;
+            curAngle += (Math.random() - 0.5) * 0.16;
+            const px = Math.max(0, Math.min(WIDTH, cx + Math.cos(curAngle) * dist));
+            const py = Math.max(0, Math.min(HEIGHT, cy + Math.sin(curAngle) * dist));
+            pts.push([px, py]);
+          }
+
+          rayPaths.push(pts);
+          radialCracks.push({
+            points: pts,
+            width: i % 2 === 0 ? 1.9 : 1.2,
+            speedFactor: 0.88 + Math.random() * 0.26
+          });
+          for (let k = 1; k < pts.length; k++) {
+            crackVertices.push(pts[k]);
+          }
+        }
+
+        const ringIndices = [1, 2, 3, 5];
+        ringIndices.forEach((segIdx, ringOrder) => {
+          for (let i = 0; i < rayCount; i++) {
+            const p1 = rayPaths[i][segIdx];
+            const p2 = rayPaths[(i + 1) % rayCount][segIdx];
+            if (p1 && p2) {
+              concentricCracks.push({
+                p1,
+                p2,
+                triggerRatio: 0.15 + ringOrder * 0.18 + Math.random() * 0.08
+              });
+            }
+          }
+        });
+      }
+
+      function drawCrackPolyline(pts, fullSegs, partialT, width) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0] + 1.1, pts[0][1] + 1.1);
+        for (let i = 1; i <= fullSegs; i++) {
+          ctx.lineTo(pts[i][0] + 1.1, pts[i][1] + 1.1);
+        }
+        if (fullSegs < pts.length - 1) {
+          const a = pts[fullSegs];
+          const b = pts[fullSegs + 1];
+          ctx.lineTo(a[0] + (b[0] - a[0]) * partialT + 1.1, a[1] + (b[1] - a[1]) * partialT + 1.1);
+        }
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
+        ctx.lineWidth = width + 0.9;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i <= fullSegs; i++) {
+          ctx.lineTo(pts[i][0], pts[i][1]);
+        }
+        if (fullSegs < pts.length - 1) {
+          const a = pts[fullSegs];
+          const b = pts[fullSegs + 1];
+          ctx.lineTo(a[0] + (b[0] - a[0]) * partialT, a[1] + (b[1] - a[1]) * partialT);
+        }
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      function renderCracks(progress) {
+        const cx = WIDTH / 2;
+        const cy = HEIGHT / 2;
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (let r = 0; r < radialCracks.length; r++) {
+          const ray = radialCracks[r];
+          const localT = Math.min(1, progress * ray.speedFactor);
+          const pts = ray.points;
+          const totalSegs = pts.length - 1;
+          const exactSeg = localT * totalSegs;
+          const fullSegs = Math.floor(exactSeg);
+          const partialT = exactSeg - fullSegs;
+          drawCrackPolyline(pts, fullSegs, partialT, ray.width);
+        }
+
+        for (let c = 0; c < concentricCracks.length; c++) {
+          const seg = concentricCracks[c];
+          if (progress < seg.triggerRatio) continue;
+          const t = Math.min(1, (progress - seg.triggerRatio) / 0.16);
+          const endX = seg.p1[0] + (seg.p2[0] - seg.p1[0]) * t;
+          const endY = seg.p1[1] + (seg.p2[1] - seg.p1[1]) * t;
+
+          ctx.beginPath();
+          ctx.moveTo(seg.p1[0], seg.p1[1]);
+          ctx.lineTo(endX, endY);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.74)";
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+
+        // Bullet hole
+        const holeRadius = 4.2;
+        const crushRadius = 12 + Math.min(1, progress * 2) * 3;
+        const crushGrad = ctx.createRadialGradient(cx, cy, holeRadius * 0.6, cx, cy, crushRadius);
+        crushGrad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        crushGrad.addColorStop(0.5, "rgba(210, 235, 255, 0.65)");
+        crushGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = crushGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, crushRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, holeRadius, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(15, 18, 22, 0.9)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Single-canvas direct clip shard generation (no dynamic offscreen canvas creation)
+      function generateShards() {
+        const originX = WIDTH / 2;
+        const originY = HEIGHT / 2;
+        const cols = 8;
+        const rows = 6;
+        const cw = WIDTH / cols;
+        const ch = HEIGHT / rows;
+
+        shards = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x0 = c * cw;
+            const y0 = r * ch;
+            const x1 = x0 + cw;
+            const y1 = y0 + ch;
+            const tris = [
+              [[x0, y0], [x1, y0], [x1, y1]],
+              [[x0, y0], [x1, y1], [x0, y1]]
+            ];
+            for (let tIdx = 0; tIdx < tris.length; tIdx++) {
+              const tri = tris[tIdx];
+              const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+              const cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+              const dx = cx - originX;
+              const dy = cy - originY;
+              const dist = Math.hypot(dx, dy) || 1;
+              const angle = Math.atan2(dy, dx);
+              const impulse = Math.max(0.28, 1 - dist / 520);
+              const speed = (140 + Math.random() * 260) * impulse;
+
+              shards.push({
+                tri: tri.map((p) => [p[0] - cx, p[1] - cy]),
+                cx,
+                cy,
+                vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 90,
+                vy: Math.sin(angle) * speed - (110 + Math.random() * 180) * impulse,
+                g: 1350 + Math.random() * 480,
+                vRot: (Math.random() - 0.5) * 5.2 * (0.4 + impulse),
+                delay: (dist / 950) * 0.18
+              });
+            }
+          }
+        }
+      }
+
+      function triggerTransition(dir, isManual) {
+        if (state !== "IDLE" || images.length < 2) return;
+        if (isManual) resetAutoTimer();
+
+        nextIndex = (currentIndex + dir + images.length) % images.length;
+
+        bufferCtx.clearRect(0, 0, WIDTH, HEIGHT);
+        drawImageCover(bufferCtx, images[currentIndex]);
+
+        shockwaves = [];
+        generateSpiderwebCracks();
+        generateShards();
+
+        state = "BULLET";
+        stageStartTime = performance.now();
+        setButtonsDisabled(true);
+
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(animate);
+      }
+
+      function animate(now) {
+        const elapsed = now - stageStartTime;
+
+        if (state === "BULLET") {
+          const t = Math.min(1, elapsed / BULLET_MS);
+          ctx.drawImage(bufferCanvas, 0, 0);
+          renderBulletScene(t);
+
+          if (t >= 1) {
+            state = "CRACKING";
+            stageStartTime = now;
+          }
+          rafId = requestAnimationFrame(animate);
+          return;
+        }
+
+        if (state === "CRACKING") {
+          const totalCrackMs = CRACK_MS + SHATTER_HOLD_MS;
+          const p = Math.min(1, elapsed / CRACK_MS);
+
+          ctx.save();
+          if (p < 0.35) {
+            const shake = (0.35 - p) * 14;
+            ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+          }
+          ctx.drawImage(bufferCanvas, 0, 0);
+          renderCracks(p);
+
+          if (elapsed < 120) {
+            const flashAlpha = (1 - elapsed / 120) * 0.32;
+            ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          }
+          ctx.restore();
+
+          if (elapsed >= totalCrackMs) {
+            state = "SHATTERING";
+            stageStartTime = now;
+          }
+          rafId = requestAnimationFrame(animate);
+          return;
+        }
+
+        if (state === "SHATTERING") {
+          const tSec = elapsed / 1000;
+          drawImageCover(ctx, images[nextIndex]);
+
+          if (elapsed < 320) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${0.28 * (1 - elapsed / 320)})`;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          }
+
+          let activeShards = 0;
+          for (let i = 0; i < shards.length; i++) {
+            const s = shards[i];
+            const lt = Math.max(0, tSec - s.delay);
+            const sx = s.cx + s.vx * lt;
+            const sy = s.cy + s.vy * lt + 0.5 * s.g * lt * lt;
+
+            if (sy - 140 > HEIGHT) continue;
+            activeShards++;
+
+            const rot = s.vRot * lt;
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.moveTo(s.tri[0][0], s.tri[0][1]);
+            ctx.lineTo(s.tri[1][0], s.tri[1][1]);
+            ctx.lineTo(s.tri[2][0], s.tri[2][1]);
+            ctx.closePath();
+            ctx.clip();
+
+            ctx.translate(-s.cx, -s.cy);
+            ctx.drawImage(bufferCanvas, 0, 0);
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.moveTo(s.tri[0][0], s.tri[0][1]);
+            ctx.lineTo(s.tri[1][0], s.tri[1][1]);
+            ctx.lineTo(s.tri[2][0], s.tri[2][1]);
+            ctx.closePath();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (elapsed < 160) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${(1 - elapsed / 160) * 0.22})`;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          }
+
+          if (activeShards === 0 || elapsed >= SHATTER_MAX_MS) {
+            currentIndex = nextIndex;
+            drawImageCover(ctx, images[currentIndex]);
+            updateCounter();
+            setButtonsDisabled(false);
+            state = "IDLE";
+            rafId = null;
+            return;
+          }
+          rafId = requestAnimationFrame(animate);
+        }
+      }
+
+      async function init() {
+        const loadPromises = IMAGE_URLS.map((url) => {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = async () => {
+              if (img.decode) {
+                try { await img.decode(); } catch (_) {}
+              }
+              resolve(img);
+            };
+            img.onerror = () => reject(url);
+            img.src = url;
+          });
+        });
+
+        try {
+          const loaded = await Promise.all(loadPromises);
+          images.push(...loaded);
+          drawImageCover(ctx, images[0]);
+          updateCounter();
+        } catch (err) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "14px sans-serif";
+          ctx.fillText(`이미지 로드 실패: ${err}`, 24, 48);
+        }
+      }
+
+      viewport.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        triggerTransition(1, true);
+      });
+
+      prevBtn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        triggerTransition(-1, true);
+      });
+
+      nextBtn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        triggerTransition(1, true);
+      });
+
+      autoBtn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        autoPlay = !autoPlay;
+        autoBtn.textContent = autoPlay ? "AUTO ON" : "AUTO OFF";
+        autoBtn.classList.toggle("active", autoPlay);
+        resetAutoTimer();
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>
