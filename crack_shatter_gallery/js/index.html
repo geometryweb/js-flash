@@ -8,6 +8,11 @@
     * {
       box-sizing: border-box;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button,
+    .viewport {
+      touch-action: manipulation;
     }
     html, body {
       margin: 0;
@@ -453,7 +458,13 @@
         const promises = this.imageUrls.map(url => {
           return new Promise((resolve, reject) => {
             const img = new Image();
-            img.onload = () => resolve(img);
+            img.onload = () => {
+              if (typeof img.decode === 'function') {
+                img.decode().then(() => resolve(img)).catch(() => resolve(img));
+              } else {
+                resolve(img);
+              }
+            };
             img.onerror = () => reject(url);
             img.src = url;
           });
@@ -901,20 +912,24 @@
     document.addEventListener('touchstart', unlockOnce, { passive: true });
     document.addEventListener('click', unlockOnce, { passive: true });
 
-    document.getElementById('viewport').addEventListener('click', () => {
+    const onViewportTrigger = (e) => {
+      if (e.type === 'pointerdown' && e.button !== undefined && e.button !== 0) return;
       gallery.unlockAudio();
       gallery.resetAutoTimer();
       gallery.triggerTransition(1);
-    });
+    };
+    document.getElementById('viewport').addEventListener('pointerdown', onViewportTrigger);
 
-    document.getElementById('prevBtn').addEventListener('click', (e) => {
+    document.getElementById('prevBtn').addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
       e.stopPropagation();
       gallery.unlockAudio();
       gallery.resetAutoTimer();
       gallery.triggerTransition(-1);
     });
 
-    document.getElementById('nextBtn').addEventListener('click', (e) => {
+    document.getElementById('nextBtn').addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
       e.stopPropagation();
       gallery.unlockAudio();
       gallery.resetAutoTimer();
@@ -923,7 +938,8 @@
 
     const autoBtn = document.getElementById('autoToggleBtn');
     const autoLabel = document.getElementById('autoToggleLabel');
-    autoBtn.addEventListener('click', () => {
+    autoBtn.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
       gallery.unlockAudio();
       gallery.autoPlay = !gallery.autoPlay;
       autoBtn.classList.toggle('active', gallery.autoPlay);
