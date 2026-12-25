@@ -42,24 +42,6 @@
       width: 100%;
       height: 100%;
     }
-    .ch-osd {
-      position: absolute;
-      top: 14px;
-      right: 16px;
-      pointer-events: none;
-      line-height: 1;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: #6d28d9;
-      visibility: hidden;
-      opacity: 0;
-    }
-    .ch-osd.show {
-      visibility: visible;
-      opacity: 1;
-    }
     .status-row {
       width: 640px;
       max-width: 100%;
@@ -206,7 +188,6 @@
   <div class="gallery-card">
     <div class="viewport" id="viewport" title="클릭하면 다음 채널로 전환됩니다.">
       <canvas id="canvas" width="640" height="480"></canvas>
-      <div class="ch-osd" id="chOsd">CH 01</div>
     </div>
     <div class="status-row">
       <span class="counter-pill" id="counter">01 / 10</span>
@@ -249,7 +230,6 @@
       const canvas = document.getElementById("canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
       const viewport = document.getElementById("viewport");
-      const chOsd = document.getElementById("chOsd");
       const counterEl = document.getElementById("counter");
       const prevBtn = document.getElementById("prevBtn");
       const nextBtn = document.getElementById("nextBtn");
@@ -264,7 +244,6 @@
 
       let autoPlay = true;
       let autoTimer = null;
-      let osdTimer = null;
       const AUTO_INTERVAL_MS = 3250;
       const SWITCH_DURATION_MS = 750;
       const NOISE_END_MS = 286;
@@ -352,15 +331,6 @@
         counterEl.textContent = `${pad2(currentIndex + 1)} / ${pad2(images.length)}`;
       }
 
-      function showOsd(idx) {
-        chOsd.textContent = `CH ${pad2(idx + 1)}`;
-        chOsd.classList.add("show");
-        if (osdTimer) clearTimeout(osdTimer);
-        osdTimer = setTimeout(() => {
-          chOsd.classList.remove("show");
-        }, 1200);
-      }
-
       function setButtonsDisabled(disabled) {
         prevBtn.disabled = disabled;
         nextBtn.disabled = disabled;
@@ -440,7 +410,6 @@
         } else if (elapsed < FLASH_START_MS) {
           if (!photoShown) {
             photoShown = true;
-            showOsd(nextIndex);
           }
           drawImageCover(ctx, images[nextIndex]);
         } else {
@@ -498,7 +467,6 @@
           images.push(...loaded);
           drawImageCover(ctx, images[0]);
           updateCounter();
-          showOsd(0);
           preloadSounds();
           resetAutoTimer();
         } catch (err) {
