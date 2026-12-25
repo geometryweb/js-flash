@@ -263,14 +263,21 @@
       let autoPlay = true;
       let autoTimer = null;
       let osdTimer = null;
-      const AUTO_INTERVAL_MS = 3640;
-      const SWITCH_DURATION_MS = 360;
+      const AUTO_INTERVAL_MS = 3250;
+      const SWITCH_DURATION_MS = 750;
+      const NOISE_END_MS = 286;
+      const FLASH_START_MS = 486;
+      let isFlashing = false;
 
-      // Web Audio API zero-latency sound effect
+      // Web Audio API zero-latency sound effects
       let audioCtx = null;
       let staticBuffer = null;
+      let shutterBuffer = null;
       const SFX_URL = "../resources/sound/tv_static.mp3";
+      const SHUTTER_URL = "../resources/sound/shutterSound.mp3";
       const activeSources = [];
+      let photoShown = false;
+      let activeAlpha = 15;
 
       function ensureAudioCtx() {
         if (!audioCtx) {
@@ -286,21 +293,20 @@
         ensureAudioCtx();
         if (!audioCtx) return;
         try {
-          const res = await fetch(SFX_URL);
-          if (!res.ok) return;
-          const buf = await res.arrayBuffer();
-          staticBuffer = await audioCtx.decodeAudioData(buf);
+          const [res1, res2] = await Promise.all([fetch(SFX_URL), fetch(SHUTTER_URL)]);
+          if (res1.ok) staticBuffer = await audioCtx.decodeAudioData(await res1.arrayBuffer());
+          if (res2.ok) shutterBuffer = await audioCtx.decodeAudioData(await res2.arrayBuffer());
         } catch (_) {}
       }
 
-      function playStaticSfx() {
+      function playBuffer(buffer, gainVal) {
         ensureAudioCtx();
-        if (!audioCtx || !staticBuffer) return;
+        if (!audioCtx || !buffer) return;
         try {
           const src = audioCtx.createBufferSource();
-          src.buffer = staticBuffer;
+          src.buffer = buffer;
           const gain = audioCtx.createGain();
-          gain.gain.value = 0.85;
+          gain.gain.value = gainVal;
           src.connect(gain);
           gain.connect(audioCtx.destination);
           src.onended = () => {
@@ -310,6 +316,14 @@
           activeSources.push(src);
           src.start(0);
         } catch (_) {}
+      }
+
+      function playStaticSfx() {
+        playBuffer(staticBuffer, 0.85);
+      }
+
+      function playShutterSfx() {
+        playBuffer(shutterBuffer, 0.65);
       }
 
       function stopAllSfx() {
@@ -398,6 +412,9 @@
         nextIndex = (currentIndex + dir + images.length) % images.length;
         state = "SWITCHING";
         stageStartTime = performance.now();
+        photoShown = false;
+        isFlashing = false;
+        activeAlpha = 100;
         setButtonsDisabled(true);
         playStaticSfx();
 
@@ -409,7 +426,7 @@
         const elapsed = now - stageStartTime;
         const t = Math.min(1, elapsed / SWITCH_DURATION_MS);
 
-        if (t < 0.55) {
+        if (elapsed < NOISE_END_MS) {
           drawNoise();
           ctx.globalAlpha = 0.35;
           for (let i = 0; i < 6; i++) {
@@ -418,31 +435,39 @@
             ctx.drawImage(images[currentIndex], 0, sy, WIDTH, sh, (Math.random() - 0.5) * 60, sy, WIDTH, sh);
           }
           ctx.globalAlpha = 1;
-        } else if (t < 0.72) {
-          ctx.fillStyle = "#000000";
-          ctx.fillRect(0, 0, WIDTH, HEIGHT);
-          ctx.fillStyle = "#ffffff";
-          const h = Math.max(4, ((t - 0.55) / 0.17) * HEIGHT);
-          ctx.fillRect(0, HEIGHT / 2 - h / 2, WIDTH, h);
-        } else {
-          const p = (t - 0.72) / 0.28;
-          drawImageCover(ctx, images[nextIndex]);
-          if (p < 1) {
-            const jitter = (1 - p) * 24;
-            for (let i = 0; i < 5; i++) {
-              const sy = Math.random() * 440;
-              ctx.drawImage(images[nextIndex], 0, sy, WIDTH, 20, (Math.random() - 0.5) * jitter, sy, WIDTH, 20);
-            }
+        } else if (elapsed < FLASH_START_MS) {
+          if (!photoShown) {
+            photoShown = true;
+            showOsd(nextIndex);
           }
+          drawImageCover(ctx, images[nextIndex]);
+        } else {
+          if (!isFlashing && activeAlpha === 100) {
+            playShutterSfx();
+            activeAlpha = 0;
+            isFlashing = true;
+          }
+          activeAlpha += (100 - activeAlpha) * 0.22;
+          if (activeAlpha > 99) {
+            activeAlpha = 100;
+            isFlashing = false;
+          }
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.save();
+          ctx.globalAlpha = activeAlpha / 100;
+          drawImageCover(ctx, images[nextIndex]);
+          ctx.restore();
         }
 
-        if (t >= 1) {
+        if (elapsed >= SWITCH_DURATION_MS) {
           currentIndex = nextIndex;
           drawImageCover(ctx, images[currentIndex]);
           updateCounter();
-          showOsd(currentIndex);
           setButtonsDisabled(false);
           state = "IDLE";
+          isFlashing = false;
+          activeAlpha = 100;
           rafId = null;
           resetAutoTimer();
           return;
