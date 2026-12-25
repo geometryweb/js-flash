@@ -1,0 +1,86 @@
+[
+  {
+    "id": "01_brush_mask_gallery",
+    "title": "브러시 마스크 갤러리",
+    "description": "붓터치 마스크 전환 효과를 Vanilla JS와 Flash(AS2/Ruffle) 두 가지 버전으로 비교 감상할 수 있습니다.",
+    "type": "dual-iframe",
+    "thumbnail": "01_brush_mask_gallery/js/resources/images/ayeong_standing_41_640x480.jpg",
+    "jsPath": "01_brush_mask_gallery/js/",
+    "flashPath": "01_brush_mask_gallery/flash/",
+    "createdAt": "2026-12-21",
+    "width": 960,
+    "height": 620
+  },
+  {
+    "id": "02_mirror_brush_mask_gallery",
+    "title": "미러 브러시 마스크 갤러리",
+    "description": "좌우 대칭 미러 브러시 마스크 트랜지션을 JS 구현과 Flash 구현으로 나란히 비교할 수 있습니다.",
+    "type": "dual-iframe",
+    "thumbnail": "02_mirror_brush_mask_gallery/js/resources/images/ayeong_standing_51_640x480.jpg",
+    "jsPath": "02_mirror_brush_mask_gallery/js/",
+    "flashPath": "02_mirror_brush_mask_gallery/flash/",
+    "createdAt": "2026-12-21",
+    "width": 960,
+    "height": 620
+  },
+  {
+    "id": "bullet_shatter_gallery",
+    "title": "불릿 섀터 갤러리",
+    "description": "총알 충격파로 화면이 산산조각 나며 전환되는 다이나믹 섀터 모션 갤러리입니다.",
+    "type": "dual-iframe",
+    "thumbnail": "bullet_shatter_gallery/resources/images/fruit_11_640x480.jpg",
+    "jsPath": "bullet_shatter_gallery/js/",
+    "flashPath": "bullet_shatter_gallery/flash/",
+    "createdAt": "2026-12-21",
+    "width": 960,
+    "height": 620
+  },
+  {
+    "id": "crack_shatter_gallery",
+    "title": "크랙 섀터 갤러리",
+    "description": "유리 균열이 퍼진 뒤 파편으로 흩어지는 크랙 섀터 인터랙티브 갤러리입니다.",
+    "type": "dual-iframe",
+    "thumbnail": "crack_shatter_gallery/resources/images/fruit_01_640x480.jpg",
+    "jsPath": "crack_shatter_gallery/js/",
+    "flashPath": "crack_shatter_gallery/flash/",
+    "createdAt": "2026-12-21",
+    "width": 960,
+    "height": 620
+  },
+  {
+    "id": "glass_shatter_gallery",
+    "title": "글래스 섀터 갤러리",
+    "description": "설산 풍경 위에서 유리 파편이 사방으로 흩어지는 글래스 섀터 트랜지션 갤러리입니다.",
+    "type": "dual-iframe",
+    "thumbnail": "glass_shatter_gallery/resources/images/snow_mountain_01.jpg",
+    "jsPath": "glass_shatter_gallery/js/",
+    "flashPath": "glass_shatter_gallery/flash/",
+    "createdAt": "2026-12-21",
+    "width": 960,
+    "height": 620
+  },
+  {
+    "id": "triple_shot_shatter_gallery",
+    "title": "트리플 샷 섀터 갤러리",
+    "description": "3연발 타격으로 화면이 단계적으로 깨지며 다음 사진으로 전환되는 모션 갤러리입니다.",
+    "type": "dual-iframe",
+    "thumbnail": "triple_shot_shatter_gallery/resources/images/fruit_21_640x480.jpg",
+    "jsPath": "triple_shot_shatter_gallery/js/",
+    "flashPath": "triple_shot_shatter_gallery/flash/",
+    "createdAt": "2026-12-22",
+    "width": 960,
+    "height": 620
+  },
+  {
+    "id": "tv_channel_switching_gallery",
+    "title": "TV 채널 스위칭 갤러리",
+    "description": "레트로 CRT TV 채널 전환 노이즈와 주사선 효과를 재현한 인터랙티브 갤러리입니다.",
+    "type": "dual-iframe",
+    "thumbnail": "tv_channel_switching_gallery/resources/images/fruit_31_640x480.jpg",
+    "jsPath": "tv_channel_switching_gallery/js/",
+    "flashPath": "tv_channel_switching_gallery/flash/",
+    "createdAt": "2026-12-25",
+    "width": 960,
+    "height": 620
+  }
+]
