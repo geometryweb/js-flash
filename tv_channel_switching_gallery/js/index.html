@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Channel Switching Gallery - JavaScript</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+    }
+    .gallery-card {
+      width: 680px;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 20px 20px 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+    }
+    .viewport {
+      position: relative;
+      width: 640px;
+      max-width: 100%;
+      height: 480px;
+      background: #0f172a;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.55);
+    }
+    .ch-osd {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      pointer-events: none;
+      font-family: monospace;
+      font-size: 22px;
+      font-weight: 900;
+      color: #39ff5a;
+      text-shadow: 0 0 8px rgba(57, 255, 90, 0.8), 2px 2px 0 #000000;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .ch-osd.show {
+      opacity: 1;
+    }
+    .status-row {
+      width: 640px;
+      max-width: 100%;
+      height: 36px;
+      margin-top: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .counter-pill {
+      padding: 4px 16px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+    }
+    .status-row .credit-link {
+      position: absolute;
+      right: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      text-decoration: none;
+    }
+    .status-row .credit-link:hover {
+      color: #7c3aed;
+      text-decoration: underline;
+    }
+    .control-bar {
+      width: 640px;
+      max-width: 100%;
+      height: 52px;
+      margin-top: 6px;
+      padding: 0 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .left-group {
+      width: 140px;
+      display: flex;
+      align-items: center;
+    }
+    .auto-btn {
+      width: 92px;
+      height: 32px;
+      padding: 0 4px;
+      border-radius: 16px;
+      border: 1px solid #c4b5fd;
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .auto-btn .auto-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+    .auto-btn .auto-label {
+      flex: 1;
+      text-align: center;
+      text-transform: lowercase;
+    }
+    .auto-btn.active .auto-thumb {
+      background: #7c3aed;
+      order: 2;
+    }
+    .auto-btn.active .auto-label {
+      order: 1;
+      color: #5b21b6;
+    }
+    .center-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-btn {
+      width: 96px;
+      height: 34px;
+      padding: 0 6px;
+      border: none;
+      border-radius: 17px;
+      background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.28);
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .nav-btn:active {
+      transform: scale(0.97);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .nav-icon-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-label {
+      flex: 1;
+      text-align: center;
+    }
+    .right-group {
+      width: 140px;
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-card">
+    <div class="viewport" id="viewport" title="클릭하면 다음 채널로 전환됩니다.">
+      <canvas id="canvas" width="640" height="480"></canvas>
+      <div class="scanlines"></div>
+      <div class="ch-osd" id="chOsd">CH 01</div>
+    </div>
+    <div class="status-row">
+      <span class="counter-pill" id="counter">01 / 10</span>
+      <a class="credit-link" href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">BY Kim Jeongman</a>
+    </div>
+    <div class="control-bar">
+      <div class="left-group">
+        <button type="button" class="auto-btn active" id="autoBtn">
+          <span class="auto-thumb"></span>
+          <span class="auto-label" id="autoLabel">auto on</span>
+        </button>
+      </div>
+      <div class="center-group">
+        <button type="button" class="nav-btn" id="prevBtn" aria-label="이전 채널">
+          <span class="nav-icon-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          </span>
+          <span class="nav-label">PREV</span>
+        </button>
+        <button type="button" class="nav-btn" id="nextBtn" aria-label="다음 채널">
+          <span class="nav-label">NEXT</span>
+          <span class="nav-icon-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </span>
+        </button>
+      </div>
+      <div class="right-group"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const WIDTH = 640;
+      const HEIGHT = 480;
+      const IMAGE_URLS = Array.from({ length: 10 }, (_, i) => {
+        const num = i + 21;
+        return `../resources/images/fruit_${num}_640x480.jpg`;
+      });
+
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const viewport = document.getElementById("viewport");
+      const chOsd = document.getElementById("chOsd");
+      const counterEl = document.getElementById("counter");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const autoBtn = document.getElementById("autoBtn");
+
+      const images = [];
+      let currentIndex = 0;
+      let nextIndex = 0;
+      let state = "IDLE"; // IDLE | SWITCHING
+      let stageStartTime = 0;
+      let rafId = null;
+
+      let autoPlay = true;
+      let autoTimer = null;
+      let osdTimer = null;
+      const AUTO_INTERVAL_MS = 2000;
+      const SWITCH_DURATION_MS = 360;
+
+      // Web Audio API zero-latency sound effect
+      let audioCtx = null;
+      let staticBuffer = null;
+      const SFX_URL = "../resources/sound/tv_static.mp3";
+      const activeSources = [];
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      async function preloadSounds() {
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        try {
+          const res = await fetch(SFX_URL);
+          if (!res.ok) return;
+          const buf = await res.arrayBuffer();
+          staticBuffer = await audioCtx.decodeAudioData(buf);
+        } catch (_) {}
+      }
+
+      function playStaticSfx() {
+        ensureAudioCtx();
+        if (!audioCtx || !staticBuffer) return;
+        try {
+          const src = audioCtx.createBufferSource();
+          src.buffer = staticBuffer;
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0.85;
+          src.connect(gain);
+          gain.connect(audioCtx.destination);
+          src.onended = () => {
+            const idx = activeSources.indexOf(src);
+            if (idx >= 0) activeSources.splice(idx, 1);
+          };
+          activeSources.push(src);
+          src.start(0);
+        } catch (_) {}
+      }
+
+      function stopAllSfx() {
+        for (let i = activeSources.length - 1; i >= 0; i--) {
+          try { activeSources[i].stop(); } catch (_) {}
+        }
+        activeSources.length = 0;
+      }
+
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "pauseAudio") {
+          stopAllSfx();
+          if (audioCtx && audioCtx.state === "running") {
+            audioCtx.suspend().catch(() => {});
+          }
+        }
+      });
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function updateCounter() {
+        counterEl.textContent = `${pad2(currentIndex + 1)} / ${pad2(images.length)}`;
+      }
+
+      function showOsd(idx) {
+        chOsd.textContent = `CH ${pad2(idx + 1)}`;
+        chOsd.classList.add("show");
+        if (osdTimer) clearTimeout(osdTimer);
+        osdTimer = setTimeout(() => {
+          chOsd.classList.remove("show");
+        }, 1200);
+      }
+
+      function setButtonsDisabled(disabled) {
+        prevBtn.disabled = disabled;
+        nextBtn.disabled = disabled;
+      }
+
+      function drawImageCover(targetCtx, img) {
+        const scale = Math.max(WIDTH / img.width, HEIGHT / img.height);
+        const x = (WIDTH / 2) - (img.width / 2) * scale;
+        const y = (HEIGHT / 2) - (img.height / 2) * scale;
+        targetCtx.drawImage(img, x, y, img.width * scale, img.height * scale);
+      }
+
+      function drawNoise() {
+        ctx.fillStyle = "#111111";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        for (let y = 0; y < HEIGHT; y += 4) {
+          const v = Math.floor(Math.random() * 220);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(0, y, WIDTH, 4);
+        }
+        for (let i = 0; i < 45; i++) {
+          const a = Math.random() * 0.65;
+          ctx.fillStyle = `rgba(255,255,255,${a})`;
+          ctx.fillRect(
+            Math.random() * WIDTH,
+            Math.random() * HEIGHT,
+            40 + Math.random() * 140,
+            2 + Math.random() * 6
+          );
+        }
+      }
+
+      function resetAutoTimer() {
+        if (autoTimer) {
+          clearTimeout(autoTimer);
+          autoTimer = null;
+        }
+        if (autoPlay) {
+          autoTimer = setTimeout(() => {
+            if (state === "IDLE") {
+              triggerTransition(1, false);
+            }
+          }, AUTO_INTERVAL_MS);
+        }
+      }
+
+      function triggerTransition(dir, isManual) {
+        if (state !== "IDLE" || images.length < 2) return;
+        if (isManual) resetAutoTimer();
+
+        nextIndex = (currentIndex + dir + images.length) % images.length;
+        state = "SWITCHING";
+        stageStartTime = performance.now();
+        setButtonsDisabled(true);
+        playStaticSfx();
+
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(animate);
+      }
+
+      function animate(now) {
+        const elapsed = now - stageStartTime;
+        const t = Math.min(1, elapsed / SWITCH_DURATION_MS);
+
+        if (t < 0.55) {
+          drawNoise();
+          ctx.globalAlpha = 0.35;
+          for (let i = 0; i < 6; i++) {
+            const sy = Math.random() * 420;
+            const sh = 15 + Math.random() * 40;
+            ctx.drawImage(images[currentIndex], 0, sy, WIDTH, sh, (Math.random() - 0.5) * 60, sy, WIDTH, sh);
+          }
+          ctx.globalAlpha = 1;
+        } else if (t < 0.72) {
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.fillStyle = "#ffffff";
+          const h = Math.max(4, ((t - 0.55) / 0.17) * HEIGHT);
+          ctx.fillRect(0, HEIGHT / 2 - h / 2, WIDTH, h);
+        } else {
+          const p = (t - 0.72) / 0.28;
+          drawImageCover(ctx, images[nextIndex]);
+          if (p < 1) {
+            const jitter = (1 - p) * 24;
+            for (let i = 0; i < 5; i++) {
+              const sy = Math.random() * 440;
+              ctx.drawImage(images[nextIndex], 0, sy, WIDTH, 20, (Math.random() - 0.5) * jitter, sy, WIDTH, 20);
+            }
+          }
+        }
+
+        if (t >= 1) {
+          currentIndex = nextIndex;
+          drawImageCover(ctx, images[currentIndex]);
+          updateCounter();
+          showOsd(currentIndex);
+          setButtonsDisabled(false);
+          state = "IDLE";
+          rafId = null;
+          resetAutoTimer();
+          return;
+        }
+
+        rafId = requestAnimationFrame(animate);
+      }
+
+      async function init() {
+        const loadPromises = IMAGE_URLS.map((url) => {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = async () => {
+              if (img.decode) {
+                try { await img.decode(); } catch (_) {}
+              }
+              resolve(img);
+            };
+            img.onerror = () => reject(url);
+            img.src = url;
+          });
+        });
+
+        try {
+          const loaded = await Promise.all(loadPromises);
+          images.push(...loaded);
+          drawImageCover(ctx, images[0]);
+          updateCounter();
+          showOsd(0);
+          preloadSounds();
+          resetAutoTimer();
+        } catch (err) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "14px sans-serif";
+          ctx.fillText(`이미지 로드 실패: ${err}`, 24, 48);
+        }
+      }
+
+      viewport.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        triggerTransition(1, true);
+      });
+
+      prevBtn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        triggerTransition(-1, true);
+      });
+
+      nextBtn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        triggerTransition(1, true);
+      });
+
+      autoBtn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        autoPlay = !autoPlay;
+        const lbl = document.getElementById("autoLabel");
+        if (lbl) lbl.textContent = autoPlay ? "auto on" : "auto off";
+        autoBtn.classList.toggle("active", autoPlay);
+        resetAutoTimer();
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>
