@@ -238,21 +238,12 @@
         // 2. Deep cast shadow on underlying page along diagonal fold
         ctx.save();
         ctx.beginPath();
-        if (transDir >= 0) {
-          ctx.moveTo(foldTopX, 0);
-          ctx.lineTo(foldTopX + shadowW, 0);
-          ctx.lineTo(foldBotX + shadowW, HEIGHT);
-          ctx.lineTo(foldBotX, HEIGHT);
-        } else {
-          ctx.moveTo(foldTopX - shadowW, 0);
-          ctx.lineTo(foldTopX, 0);
-          ctx.lineTo(foldBotX, HEIGHT);
-          ctx.lineTo(foldBotX - shadowW, HEIGHT);
-        }
+        ctx.moveTo(foldTopX, 0);
+        ctx.lineTo(foldTopX + shadowW, 0);
+        ctx.lineTo(foldBotX + shadowW, HEIGHT);
+        ctx.lineTo(foldBotX, HEIGHT);
         ctx.closePath();
-        const shGrad = transDir >= 0
-          ? ctx.createLinearGradient(foldMidX, 0, foldMidX + shadowW, 0)
-          : ctx.createLinearGradient(foldMidX, 0, foldMidX - shadowW, 0);
+        const shGrad = ctx.createLinearGradient(foldMidX, 0, foldMidX + shadowW, 0);
         shGrad.addColorStop(0, "rgba(15, 23, 42, 0.58)");
         shGrad.addColorStop(0.32, "rgba(15, 23, 42, 0.26)");
         shGrad.addColorStop(1, "rgba(15, 23, 42, 0)");
@@ -260,28 +251,19 @@
         ctx.fill();
         ctx.restore();
 
-        // 3. Top page clipped diagonally + front bending shade
+        // 3. Top page clipped diagonally [0 .. foldX] + front bending shade
         ctx.save();
         ctx.beginPath();
-        if (transDir >= 0) {
-          ctx.moveTo(0, 0);
-          ctx.lineTo(foldTopX, 0);
-          ctx.lineTo(foldBotX, HEIGHT);
-          ctx.lineTo(0, HEIGHT);
-        } else {
-          ctx.moveTo(foldTopX, 0);
-          ctx.lineTo(WIDTH, 0);
-          ctx.lineTo(WIDTH, HEIGHT);
-          ctx.lineTo(foldBotX, HEIGHT);
-        }
+        ctx.moveTo(0, 0);
+        ctx.lineTo(foldTopX, 0);
+        ctx.lineTo(foldBotX, HEIGHT);
+        ctx.lineTo(0, HEIGHT);
         ctx.closePath();
         ctx.clip();
         ctx.drawImage(topImg, 0, 0, WIDTH, HEIGHT);
 
         // Subtle curved bending light/shadow on the front page near the fold
-        const bendGrad = transDir >= 0
-          ? ctx.createLinearGradient(foldMidX - frontShadeW, 0, foldMidX, 0)
-          : ctx.createLinearGradient(foldMidX + frontShadeW, 0, foldMidX, 0);
+        const bendGrad = ctx.createLinearGradient(foldMidX - frontShadeW, 0, foldMidX, 0);
         bendGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
         bendGrad.addColorStop(0.55, "rgba(255, 255, 255, 0.09)");
         bendGrad.addColorStop(0.85, "rgba(0, 0, 0, 0.14)");
